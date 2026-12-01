@@ -136,6 +136,8 @@
         .status-cat-ESPERA, .status-enviado { background: var(--azul-suave); color: var(--azul); }
         .status-respuesta { background: #E3F2FA; color: #0A6F9A; }
         .status-cat-ERROR, .status-error { background: var(--rojo-suave); color: var(--rojo); }
+        .kpi-desglose { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--texto-2, #475569); }
+        .kpi-desglose b { font-variant-numeric: tabular-nums; color: var(--texto, #0F172A); font-weight: 700; }
         .status-cat-CERRADO { background: #EEEAF7; color: #5B4A99; }
         .status-recibido { background: var(--ambar-suave); color: var(--ambar); }
         .status-pausado { background: #FFF4D6; color: #8A5A00; }
@@ -1066,8 +1068,9 @@
                 <div class="kpi-strip" id="dash-kpis">
                     <div class="kpi" data-w="abiertas"><div class="lbl"><i class="fas fa-folder-open"></i> Abiertas</div><div class="value" id="kpi-tickets">0</div></div>
                     <div class="kpi" data-w="enviados" style="--c: var(--azul);"><div class="lbl"><i class="fas fa-paper-plane"></i> Cobros enviados</div><div class="value" id="kpi-enviados">0</div></div>
-                    <div class="kpi" data-w="monto" style="--c: var(--verde);"><div class="lbl"><i class="fas fa-coins"></i> Monto gestionado</div><div class="value" id="kpi-monto">Q 0.00</div></div>
+                    <div class="kpi" data-w="monto" style="--c: var(--verde);"><div class="lbl"><i class="fas fa-coins"></i> Monto gestionado</div><div class="value" id="kpi-monto">Q 0.00</div><div class="kpi-desglose"><span><i class="fas fa-circle-check" style="color:var(--verde);"></i> Completado <b id="kpi-monto-comp">Q 0.00</b></span><span><i class="fas fa-hourglass-half" style="color:var(--ambar, #B7791F);"></i> Pendiente <b id="kpi-monto-pend">Q 0.00</b></span></div></div>
                     <div class="kpi" data-w="cobrado" style="--c: var(--verde);"><div class="lbl"><i class="fas fa-sack-dollar"></i> Monto completado</div><div class="value" id="kpi-cobrado">Q 0.00</div></div>
+                    <div class="kpi" data-w="pendiente" style="--c: var(--ambar, #B7791F);"><div class="lbl"><i class="fas fa-hourglass-half"></i> Monto pendiente por completar</div><div class="value" id="kpi-pendiente">Q 0.00</div></div>
                     <div class="kpi" data-w="espera" style="--c: var(--ambar);"><div class="lbl"><i class="fas fa-hourglass-half"></i> En espera del cliente</div><div class="value" id="kpi-espera">0</div></div>
                     <div class="kpi" data-w="completadas" style="--c: var(--verde);"><div class="lbl"><i class="fas fa-circle-check"></i> Completadas</div><div class="value" id="kpi-completados">0</div></div>
                     <div class="kpi" data-w="sin_cobro" style="--c: #5B4A99;"><div class="lbl"><i class="fas fa-share-from-square"></i> Cerradas sin cobro</div><div class="value" id="kpi-sin-cobro">0</div></div>
@@ -3510,7 +3513,7 @@
         // PREFERENCIAS DEL USUARIO (Dashboard y columnas de Seguimientos)
         // Se guardan en Usuarios/{id}.preferencias y, de respaldo, en este navegador.
         // =====================================================================
-        const WIDGETS_KPI = [["abiertas", "Abiertas"], ["enviados", "Cobros enviados"], ["monto", "Monto gestionado"], ["cobrado", "Monto completado"], ["espera", "En espera del cliente"], ["completadas", "Completadas"], ["sin_cobro", "Cerradas sin cobro"]];
+        const WIDGETS_KPI = [["abiertas", "Abiertas"], ["enviados", "Cobros enviados"], ["monto", "Monto gestionado"], ["cobrado", "Monto completado"], ["pendiente", "Monto pendiente por completar"], ["espera", "En espera del cliente"], ["completadas", "Completadas"], ["sin_cobro", "Cerradas sin cobro"]];
         const WIDGETS_BLOQUE = [["g-estatus", "Gráfica: solicitudes por estatus"], ["g-agentes", "Gráfica: monto por agente"], ["g-envios", "Gráfica: cobros enviados por día"], ["productividad", "Tabla: productividad del equipo"], ["make", "Uso de Make (solo administrador)"]];
         const PREF_DEFECTO = {
             dashboard: { periodo: "mes", kpis: ["abiertas", "enviados", "monto", "espera", "completadas"], kpis_orden: WIDGETS_KPI.map(w => w[0]), bloques: ["g-estatus", "g-agentes", "g-envios", "productividad", "make"], bloques_orden: WIDGETS_BLOQUE.map(w => w[0]) },
@@ -3822,14 +3825,14 @@
         window.limpiarFiltrosDashboard = () => { document.getElementById("filtro-inicio").value = ""; document.getElementById("filtro-fin").value = ""; document.getElementById("filtro-estatus").value = "TODOS"; document.getElementById("filtro-agente").value = "TODOS"; window.aplicarFiltrosDashboard(); };
 
         function actualizarVistaDashboard(docs) {
-            let monto = 0, abiertas = 0, espera = 0, completadas = 0, cobrado = 0, sinCobro = 0; const porAgente = {};
+            let monto = 0, abiertas = 0, espera = 0, completadas = 0, cobrado = 0, sinCobro = 0, pendiente = 0; const porAgente = {};
             const lE = window.configCatalogos?.estatus_tickets || []; const cE = {}; lE.forEach(e => cE[e] = 0); cE["Otros"] = 0;
             docs.forEach(d => {
                 if (cE[d.estatus] !== undefined) cE[d.estatus]++; else cE["Otros"]++;
                 const m = motorDe(d.estatus);
                 if (m === "INACTIVO") return;
                 if (m === "CERRADO") { sinCobro++; return; } // gestionada y cerrada, pero su monto no suma
-                if (m === "ESPERA" || m === "ERROR") abiertas++;
+                if (m === "ESPERA" || m === "ERROR") { abiertas++; pendiente += Number(d.total) || 0; }
                 if (m === "ESPERA") espera++;
                 if (m === "EXITO") { completadas++; cobrado += Number(d.total) || 0; }
                 const t = Number(d.total) || 0; monto += t;
@@ -3839,6 +3842,8 @@
             document.getElementById("kpi-monto").innerText = "Q " + monto.toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             document.getElementById("kpi-espera").innerText = espera; document.getElementById("kpi-completados").innerText = completadas;
             const kS = document.getElementById("kpi-sin-cobro"); if (kS) kS.innerText = sinCobro;
+            const q = (v) => "Q " + v.toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById("kpi-pendiente").innerText = q(pendiente); document.getElementById("kpi-monto-comp").innerText = q(cobrado); document.getElementById("kpi-monto-pend").innerText = q(pendiente);
             document.getElementById("kpi-cobrado").innerText = "Q " + cobrado.toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             // Cobros enviados en el periodo (por fecha de envío, no de creación).
             const fI = document.getElementById("filtro-inicio").value, fF = document.getElementById("filtro-fin").value, fA = document.getElementById("filtro-agente").value || "TODOS";
