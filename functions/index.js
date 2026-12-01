@@ -657,7 +657,7 @@ exports.recibirRespuestaCliente = onRequest({ secrets: [MAKE_TOKEN], cors: false
       if (comprobantes.length) {
         const previos = typeof d.comprobantes === "string" ? d.comprobantes.split(",").map((s) => s.trim()).filter(Boolean) : (Array.isArray(d.comprobantes) ? d.comprobantes : []);
         cambios.comprobantes = [...new Set([...previos, ...comprobantes])];
-        if (motor !== "EXITO" && motor !== "INACTIVO") cambios.estatus = "COMPROBANTE RECIBIDO";
+        if (!["EXITO", "CERRADO", "INACTIVO"].includes(motor)) cambios.estatus = "COMPROBANTE RECIBIDO";
         if (!d.comprobante_en) cambios.comprobante_en = FieldValue.serverTimestamp();
       } else if (d.estatus === "ENVIADO") {
         cambios.estatus = "RECIBIDO";
@@ -709,7 +709,7 @@ exports.revisarSLA = onSchedule({ schedule: "every 15 minutes", timeZone: "Ameri
   for (const docSnap of pendientes.docs) {
     const d = docSnap.data();
     const motor = motorDe(d.estatus, catalogos);
-    if (motor === "EXITO" || motor === "INACTIVO") continue;
+    if (["EXITO", "CERRADO", "INACTIVO"].includes(motor)) continue; // cerradas (con o sin cobro) no generan alertas
     const actividad = toDate(d.ultima_actividad) || toDate(d.fecha);
     if (!actividad || actividad.getTime() > limite) continue;
 
