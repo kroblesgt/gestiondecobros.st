@@ -136,6 +136,7 @@
         .status-cat-ESPERA, .status-enviado { background: var(--azul-suave); color: var(--azul); }
         .status-respuesta { background: #E3F2FA; color: #0A6F9A; }
         .status-cat-ERROR, .status-error { background: var(--rojo-suave); color: var(--rojo); }
+        .status-cat-CERRADO { background: #EEEAF7; color: #5B4A99; }
         .status-recibido { background: var(--ambar-suave); color: var(--ambar); }
         .status-pausado { background: #FFF4D6; color: #8A5A00; }
         .status-cat-INACTIVO, .status-anulado { background: #ECEFF2; color: var(--pizarra); }
@@ -1069,6 +1070,7 @@
                     <div class="kpi" data-w="cobrado" style="--c: var(--verde);"><div class="lbl"><i class="fas fa-sack-dollar"></i> Monto completado</div><div class="value" id="kpi-cobrado">Q 0.00</div></div>
                     <div class="kpi" data-w="espera" style="--c: var(--ambar);"><div class="lbl"><i class="fas fa-hourglass-half"></i> En espera del cliente</div><div class="value" id="kpi-espera">0</div></div>
                     <div class="kpi" data-w="completadas" style="--c: var(--verde);"><div class="lbl"><i class="fas fa-circle-check"></i> Completadas</div><div class="value" id="kpi-completados">0</div></div>
+                    <div class="kpi" data-w="sin_cobro" style="--c: #5B4A99;"><div class="lbl"><i class="fas fa-share-from-square"></i> Cerradas sin cobro</div><div class="value" id="kpi-sin-cobro">0</div></div>
                 </div>
 
                 <div class="dash-bloques" id="dash-bloques">
@@ -1371,6 +1373,7 @@
                                         <option value="ESPERA">⏳ En espera</option>
                                         <option value="EXITO">✅ Éxito</option>
                                         <option value="ERROR">🚨 Error</option>
+                                        <option value="CERRADO">☑️ Cerrado sin cobro</option>
                                         <option value="INACTIVO">⏸️ Inactivo</option>
                                     </select>
                                     <button class="btn btn-primary" onclick="agregarCategoriaEstatus()"><i class="fas fa-plus"></i> Agregar</button>
@@ -1387,6 +1390,7 @@
                                 <div class="motivos-grid">
                                     <div><h4><i class="fas fa-pause" style="color:var(--ambar);"></i> Pausa</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-pausa" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('pausa')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('pausa')" aria-label="Agregar motivo de pausa"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-pausa"></div></div>
                                     <div><h4><i class="fas fa-ban" style="color:var(--rojo);"></i> Anulación</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-anulacion" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('anulacion')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('anulacion')" aria-label="Agregar motivo de anulación"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-anulacion"></div></div>
+                                    <div><h4><i class="fas fa-share-from-square" style="color:#5B4A99;"></i> Cerrado sin cobro</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-cierre" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('cierre')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('cierre')" aria-label="Agregar motivo de cierre sin cobro"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-cierre"></div></div>
                                     <div><h4><i class="fab fa-whatsapp" style="color:#1DA851;"></i> WhatsApp</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-whatsapp" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('whatsapp')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('whatsapp')" aria-label="Agregar motivo de WhatsApp"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-whatsapp"></div></div>
                                 </div>
                             </div>
@@ -1582,7 +1586,8 @@
         const MOTIVOS_DEFECTO = {
             pausa: ["Cliente pidió llamar más tarde", "Pendiente de confirmar precio", "Pendiente de datos de facturación"],
             anulacion: ["Cliente ya no desea el servicio", "Solicitud duplicada", "Datos incorrectos"],
-            whatsapp: ["Cliente no tiene correo", "Cliente pidió WhatsApp", "Correo rebotado"]
+            whatsapp: ["Cliente no tiene correo", "Cliente pidió WhatsApp", "Correo rebotado"],
+            cierre: ["Trasladado al área de presupuestos", "Trasladado a otra área", "Atendido por garantía"]
         };
         window.configSistema = { ...CONFIG_DEFECTO };
         window.pagActualSeg = 1; window.limitePagSeg = 30;
@@ -2575,7 +2580,7 @@
                 selectorAgenteHTML = `<select id="v-nuevo-agente">${[...new Set(lAg)].sort().map(ag => `<option value="${esc(ag)}" ${ag === d.agente ? "selected" : ""}>${esc(ag)}</option>`).join("")}</select>`;
             }
             const catalogo = window.configCatalogos?.estatus_tickets || [];
-            const iconoMotor = { EXITO: "✅", ESPERA: "⏳", ERROR: "🚨", INACTIVO: "⏸️" };
+            const iconoMotor = { EXITO: "✅", ESPERA: "⏳", ERROR: "🚨", CERRADO: "☑️", INACTIVO: "⏸️" };
             let opcionesEstatus = catalogo.map(e => `<option value="${esc(e)}" ${d.estatus === e ? "selected" : ""}>${iconoMotor[motorDe(e)] || ""} ${esc(e)}</option>`).join("");
             if (!catalogo.includes(d.estatus)) opcionesEstatus += `<option value="${esc(d.estatus)}" selected>${esc(d.estatus)} (ya no existe)</option>`;
             const asignacion = modoRev
@@ -2594,7 +2599,7 @@
                 d.motivo_anulacion ? `<div class="nota-motivo anul"><i class="fas fa-ban"></i> <b>Anulada:</b> ${esc(d.motivo_anulacion)}</div>` : ""
             ].join("");
             const puedeOrden = !esLectura && !["ANULADO"].includes(d.estatus);
-            const puedeReenviar = !esLectura && correoHabilitado() && !["ANULADO", "PAUSADO", "COMPLETADO"].includes(d.estatus);
+            const puedeReenviar = !esLectura && correoHabilitado() && !["ANULADO", "PAUSADO", "COMPLETADO"].includes(d.estatus) && !["EXITO", "CERRADO"].includes(motorDe(d.estatus));
             const campoOrden = puedeOrden
                 ? `<div class="dato"><span>Orden(es) de servicio</span><div class="orden-editar"><input type="text" id="v-orden" maxlength="200" value="${esc(d.orden_servicio || "")}" placeholder="Pendiente" title="Si son varias, sepáralas con coma"><button class="btn btn-outline btn-sm" onclick="guardarOrdenServicio(${js(id)})">Guardar</button></div></div>`
                 : dato(normalizarOrdenes(d.orden_servicio).length > 1 ? "Órdenes de servicio" : "Orden de servicio", d.orden_servicio ? `<b>${esc(d.orden_servicio)}</b>` : "Pendiente");
@@ -2666,6 +2671,7 @@
                 if (nE === "RECIBIDO" && !d.primera_respuesta_en) act.primera_respuesta_en = new Date();
                 if (nE === "COMPROBANTE RECIBIDO" && !d.comprobante_en) act.comprobante_en = new Date();
                 if (motorDe(nE) === "EXITO" && !d.completado_en) act.completado_en = new Date();
+                if (motorDe(nE) === "CERRADO") act.cerrado_en = new Date();
             }
             const hE = []; const sA = document.getElementById("v-nuevo-agente");
             const enRevision = window.visorModoRevision === id;
@@ -2675,6 +2681,11 @@
             if (motorDe(nE) === "EXITO" && motorDe(d.estatus) !== "EXITO") {
                 const r = await window.pedirOrdenCierre(d); if (!r) return;
                 aplicarCierre(d, r, act, hE, window.userName);
+            }
+            if (motorDe(nE) === "CERRADO" && motorDe(d.estatus) !== "CERRADO") {
+                const r = await window.pedirMotivo({ tipo: "cierre", titulo: `${nE}: ${etiquetaSol(d)}`, texto: "Se cierra como gestionada, pero su monto no suma en los totales. Indica a dónde se trasladó o por qué.", boton: "Cerrar sin cobro" }); if (!r) return;
+                const m = r.motivo.trim(); act.motivo_cierre = m;
+                hE.push({ tipo: "agente", fecha: new Date().toISOString(), agente: window.userName, mensaje: `☑️ Cerrada sin cobro (${nE}). No suma en los totales.\nMotivo: ${m}`, enviado_por_correo: false });
             }
             if (nE === "ANULADO" && d.estatus !== "ANULADO") {
                 const r = await window.pedirMotivo({ tipo: "anulacion", titulo: `Anular ${etiquetaSol(d)}`, texto: "Explica por qué no se completó el cobro.", boton: "Anular", claseBoton: "btn-danger" }); if (!r) return;
@@ -3076,7 +3087,7 @@
         window.actualizarEstatusSelect = () => { const checks = document.querySelectorAll(".chk-est-item"); const ct = document.getElementById("chk-estatus-todos"); if (ct) ct.checked = Array.from(checks).every(c => c.checked); window.actualizarTextoEstatus(); window.aplicarFiltroSeguimientos(window.filtroActualSeguimiento, null); };
         window.limpiarFiltrosSeguimiento = () => { document.getElementById("seg-filtro-inicio").value = ""; document.getElementById("seg-filtro-fin").value = ""; document.getElementById("seg-filtro-agente").value = "TODOS"; document.getElementById("buscador-tickets").value = ""; const ct = document.getElementById("chk-estatus-todos"); if (ct) ct.checked = true; document.querySelectorAll(".chk-est-item").forEach(c => c.checked = true); window.actualizarTextoEstatus(); document.querySelectorAll("#pills-alertas .f-pill").forEach(b => b.classList.remove("active")); window.filtroActualSeguimiento = "TODOS"; window.cambiarEstadoSeg("ABIERTAS"); mostrarToast("Filtros limpiados. Mostrando solo las abiertas.", "success"); };
         // Abiertas = todo lo que aún requiere algo (incluye pausadas). Cerradas = completadas y anuladas.
-        const esCerrada = (d) => { const m = motorDe(d.estatus); return m === "EXITO" || (m === "INACTIVO" && d.estatus !== "PAUSADO"); };
+        const esCerrada = (d) => { const m = motorDe(d.estatus); return m === "EXITO" || m === "CERRADO" || (m === "INACTIVO" && d.estatus !== "PAUSADO"); };
         window.cambiarEstadoSeg = (estado) => {
             window.estadoSeg = estado;
             document.querySelectorAll(".seg-op").forEach(b => b.classList.toggle("active", b.dataset.estado === estado));
@@ -3107,7 +3118,7 @@
                 if (motor === "ERROR") { t = "ATRASO"; cA++; }
                 else if (d.nueva_respuesta_cliente) { t = "NUEVA_RESPUESTA"; cR++; }
                 else if (d.estatus === "COMPROBANTE RECIBIDO") { t = "COMPROBANTE"; cC++; }
-                else if (motor !== "EXITO" && motor !== "INACTIVO" && horasSinActividad > sla) { t = "ATRASO"; cA++; }
+                else if (!["EXITO", "CERRADO", "INACTIVO"].includes(motor) && horasSinActividad > sla) { t = "ATRASO"; cA++; }
                 d.temp_alerta = t;
             });
             const tB = (document.getElementById("buscador-tickets")?.value || "").toLowerCase().trim();
@@ -3147,6 +3158,7 @@
                 let borde = "var(--linea-fuerte)";
                 if (motor === "ERROR" || d.temp_alerta === "ATRASO") borde = "var(--rojo)";
                 else if (d.temp_alerta === "NUEVA_RESPUESTA" || d.estatus === "COMPROBANTE RECIBIDO" || motor === "EXITO") borde = "var(--verde)";
+                else if (motor === "CERRADO") borde = "#8E7CC3";
                 else if (motor === "ESPERA") borde = "var(--azul)";
                 const temp = d.prioridad?.temperamento; let icT = "";
                 if (temp === "Molesto") icT = ' <i class="fas fa-fire" style="color:var(--rojo);" title="Cliente molesto"></i>'; else if (temp === "Escalado") icT = ' <i class="fas fa-triangle-exclamation" style="color:var(--ink);" title="Caso escalado"></i>'; else if (temp === "Acelerado") icT = ' <i class="fas fa-bolt" style="color:var(--ambar);" title="Cliente acelerado"></i>';
@@ -3347,7 +3359,7 @@
                 const lA = document.getElementById("lista-tipos-servicio");
                 if (lA) lA.innerHTML = tipos.map(t => `<div class="fila"><div class="info"><i class="fas fa-tag" style="color:var(--azul);"></i> <span>${esc(t)}${t === "Diagnóstico" ? `<small>Precio fijo: Q ${fmtQ(window.configSistema?.precio_diagnostico ?? 175)}</small>` : t === "Presupuesto" ? "<small>No pide datos del cliente</small>" : ""}</span></div>${btnQuitar(`eliminarTipoServicio(${js(t)})`, `Quitar ${t}`)}</div>`).join("") || vacia("Sin tipos de servicio.");
 
-                const cL = { "ESPERA": "⏳ En espera", "EXITO": "✅ Éxito", "ERROR": "🚨 Error", "INACTIVO": "⏸️ Inactivo" };
+                const cL = { "ESPERA": "⏳ En espera", "EXITO": "✅ Éxito", "ERROR": "🚨 Error", "CERRADO": "☑️ Cerrado sin cobro", "INACTIVO": "⏸️ Inactivo" };
                 const lCE = document.getElementById("lista-categorias-estatus");
                 if (lCE) lCE.innerHTML = catsEst.map(c => { const n = estSis.filter(e => estCats[e] === c).length; return `<div class="fila"><div class="info"><i class="fas fa-folder" style="color:var(--texto-3);"></i><span><b>${esc(c)}</b><small>${cL[catComp[c]] || cL.ESPERA} · ${n} estatus</small></span></div>${c === "General" ? '<span class="badge badge-suave">Base</span>' : btnQuitar(`eliminarCategoriaEstatus(${js(c)})`, `Eliminar ${c}`)}</div>`; }).join("");
 
@@ -3361,7 +3373,7 @@
                     return `<div class="fila"><div class="info">${badgeEstatus(t)}<small>${esc(cat || "Sin categoría")} · ${cL[motorDe(t)]}${esBase ? " · base" : ""}</small></div><div class="acciones"><button class="btn-action-sm" title="Editar" aria-label="Editar ${esc(t)}" onclick="cargarEdicionEstatus(${js(t)})"><i class="fas fa-pen"></i></button>${esBase ? "" : btnQuitar(`eliminarEstatus(${js(t)})`, `Eliminar ${t}`)}</div></div>`;
                 }).join("");
 
-                ["pausa", "anulacion", "whatsapp"].forEach(tipo => {
+                ["pausa", "anulacion", "whatsapp", "cierre"].forEach(tipo => {
                     const l = document.getElementById(`lista-motivos-${tipo}`);
                     if (l) l.innerHTML = (motivos[tipo] || []).map(m => `<div class="fila"><span>${esc(m)}</span>${btnQuitar(`eliminarMotivo('${tipo}', ${js(m)})`, "Quitar motivo")}</div>`).join("") || vacia("Sin motivos: el agente escribirá el suyo.");
                 });
@@ -3498,7 +3510,7 @@
         // PREFERENCIAS DEL USUARIO (Dashboard y columnas de Seguimientos)
         // Se guardan en Usuarios/{id}.preferencias y, de respaldo, en este navegador.
         // =====================================================================
-        const WIDGETS_KPI = [["abiertas", "Abiertas"], ["enviados", "Cobros enviados"], ["monto", "Monto gestionado"], ["cobrado", "Monto completado"], ["espera", "En espera del cliente"], ["completadas", "Completadas"]];
+        const WIDGETS_KPI = [["abiertas", "Abiertas"], ["enviados", "Cobros enviados"], ["monto", "Monto gestionado"], ["cobrado", "Monto completado"], ["espera", "En espera del cliente"], ["completadas", "Completadas"], ["sin_cobro", "Cerradas sin cobro"]];
         const WIDGETS_BLOQUE = [["g-estatus", "Gráfica: solicitudes por estatus"], ["g-agentes", "Gráfica: monto por agente"], ["g-envios", "Gráfica: cobros enviados por día"], ["productividad", "Tabla: productividad del equipo"], ["make", "Uso de Make (solo administrador)"]];
         const PREF_DEFECTO = {
             dashboard: { periodo: "mes", kpis: ["abiertas", "enviados", "monto", "espera", "completadas"], kpis_orden: WIDGETS_KPI.map(w => w[0]), bloques: ["g-estatus", "g-agentes", "g-envios", "productividad", "make"], bloques_orden: WIDGETS_BLOQUE.map(w => w[0]) },
@@ -3810,12 +3822,13 @@
         window.limpiarFiltrosDashboard = () => { document.getElementById("filtro-inicio").value = ""; document.getElementById("filtro-fin").value = ""; document.getElementById("filtro-estatus").value = "TODOS"; document.getElementById("filtro-agente").value = "TODOS"; window.aplicarFiltrosDashboard(); };
 
         function actualizarVistaDashboard(docs) {
-            let monto = 0, abiertas = 0, espera = 0, completadas = 0, cobrado = 0; const porAgente = {};
+            let monto = 0, abiertas = 0, espera = 0, completadas = 0, cobrado = 0, sinCobro = 0; const porAgente = {};
             const lE = window.configCatalogos?.estatus_tickets || []; const cE = {}; lE.forEach(e => cE[e] = 0); cE["Otros"] = 0;
             docs.forEach(d => {
                 if (cE[d.estatus] !== undefined) cE[d.estatus]++; else cE["Otros"]++;
                 const m = motorDe(d.estatus);
                 if (m === "INACTIVO") return;
+                if (m === "CERRADO") { sinCobro++; return; } // gestionada y cerrada, pero su monto no suma
                 if (m === "ESPERA" || m === "ERROR") abiertas++;
                 if (m === "ESPERA") espera++;
                 if (m === "EXITO") { completadas++; cobrado += Number(d.total) || 0; }
@@ -3825,6 +3838,7 @@
             document.getElementById("kpi-tickets").innerText = abiertas;
             document.getElementById("kpi-monto").innerText = "Q " + monto.toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             document.getElementById("kpi-espera").innerText = espera; document.getElementById("kpi-completados").innerText = completadas;
+            const kS = document.getElementById("kpi-sin-cobro"); if (kS) kS.innerText = sinCobro;
             document.getElementById("kpi-cobrado").innerText = "Q " + cobrado.toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             // Cobros enviados en el periodo (por fecha de envío, no de creación).
             const fI = document.getElementById("filtro-inicio").value, fF = document.getElementById("filtro-fin").value, fA = document.getElementById("filtro-agente").value || "TODOS";
@@ -3837,7 +3851,7 @@
 
             const etiquetas = Object.keys(cE).filter(k => cE[k] > 0); const valores = etiquetas.map(l => cE[l]);
             const BASE = { "ENVIADO": "#0B6E99", "RECIBIDO": "#5BA8C9", "COMPROBANTE RECIBIDO": "#B26F0B", "COMPLETADO": "#1E8A5A", "PAUSADO": "#E0B04B", "ANULADO": "#9AA6B2", "ERROR EN ENVÍO": "#BF3A30" };
-            const colores = etiquetas.map(l => { const cP = window.configCatalogos?.estatus_colores?.[l]; if (cP) return cP; if (BASE[l]) return BASE[l]; const m = motorDe(l); if (m === "EXITO") return "#1E8A5A"; if (m === "ERROR") return "#BF3A30"; if (m === "INACTIVO") return "#9AA6B2"; return "#0B6E99"; });
+            const colores = etiquetas.map(l => { const cP = window.configCatalogos?.estatus_colores?.[l]; if (cP) return cP; if (BASE[l]) return BASE[l]; const m = motorDe(l); if (m === "EXITO") return "#1E8A5A"; if (m === "CERRADO") return "#8E7CC3"; if (m === "ERROR") return "#BF3A30"; if (m === "INACTIVO") return "#9AA6B2"; return "#0B6E99"; });
             if (typeof Chart === "undefined") return;
             Chart.defaults.font.family = '"Public Sans", system-ui, sans-serif'; Chart.defaults.color = "#4F5E6E";
             if (window.chartInstEstatus) window.chartInstEstatus.destroy();
@@ -3864,7 +3878,7 @@
                 const serv = (d.servicios || []).map(s => `[${s.tipo}] ${s.producto || ""} ${s.marca || ""} ${s.modelo || ""} - ${s.detalle} (Q${s.precio})`).join(" | ");
                 const marcas = [...new Set((d.servicios || []).map(s => s.marca).filter(Boolean))].join(", ");
                 const comp = comprobantesDe(d);
-                return { "ORDEN DE SERVICIO": ordenDe(d) || "Pendiente", "TIPO": d.tipo_cobro === "RAPIDO" ? "Pago rápido" : "Cobro completo", "FECHA": d.fechaFormateada ? d.fechaFormateada.toLocaleString() : "N/A", "ÚLTIMA ACTIVIDAD": fmtFecha(d.ultima_actividad), "ESTATUS": d.estatus || "N/A", "CATEGORÍA": window.configCatalogos?.estatus_categorias?.[d.estatus] || "Sin categoría", "MOTOR": motorDe(d.estatus), "AGENTE": d.agente || "N/A", "CAMPAÑA": d.campaña || "N/A", "TEMPERAMENTO": d.prioridad?.temperamento || "Normal", "OBS. INTERNAS": d.prioridad?.observaciones_internas || "Ninguna", "¿SE OFRECIÓ FECHA?": d.prioridad?.fecha_ofrecida === "SI" ? "Sí" : d.prioridad?.fecha_ofrecida === "NO" ? "No" : "Sin registrar", "FECHA ESTABLECIDA": d.prioridad?.fecha_establecida ? d.prioridad.fecha_establecida.split("-").reverse().join("/") : "N/A", "CLIENTE": d.cliente?.contacto || "N/A", "NIT CLIENTE": d.cliente?.nit || "C/F", "TELÉFONO": d.cliente?.tel || "N/A", "CORREO": d.cliente?.correo || "N/A", "DIRECCIÓN": d.cliente?.dir || "N/A", "OBS. TÉCNICO": d.cliente?.obs_tec || "Ninguna", "SERVICIOS": serv || "Sin servicios", "MARCAS": marcas || "N/A", "SUBTOTAL (Q)": Number(d.subtotal ?? d.total) || 0, "DESCUENTO (Q)": Number(d.descuento?.monto) || 0, "MOTIVO DESCUENTO": d.descuento?.motivo || "N/A", "TOTAL (Q)": Number(d.total) || 0, "RAZÓN SOCIAL": d.facturacion?.nombre || "C/F", "NIT FACTURA": d.facturacion?.nit || "C/F", "MÉTODO ENVÍO": d.metodoEnvio || "N/A", "MÉTODO PAGO": d.pago_metodo || "N/A", "MOTIVO": d.motivo_anulacion || d.motivo_pausa || "N/A", "LINK DE PAGO": (Array.isArray(d.pago_links) && d.pago_links.length > 1 ? d.pago_links.map(x => `Q ${(Number(x.monto) || 0).toFixed(2)} ${x.link}`).join(" | ") : d.pago_link) || "N/A", "COMPROBANTES": comp.length ? comp.join(", ") : "N/A", "HISTORIAL MSJS": (d.historial_respuestas || []).length };
+                return { "ORDEN DE SERVICIO": ordenDe(d) || "Pendiente", "TIPO": d.tipo_cobro === "RAPIDO" ? "Pago rápido" : "Cobro completo", "FECHA": d.fechaFormateada ? d.fechaFormateada.toLocaleString() : "N/A", "ÚLTIMA ACTIVIDAD": fmtFecha(d.ultima_actividad), "ESTATUS": d.estatus || "N/A", "CATEGORÍA": window.configCatalogos?.estatus_categorias?.[d.estatus] || "Sin categoría", "MOTOR": motorDe(d.estatus), "AGENTE": d.agente || "N/A", "CAMPAÑA": d.campaña || "N/A", "TEMPERAMENTO": d.prioridad?.temperamento || "Normal", "OBS. INTERNAS": d.prioridad?.observaciones_internas || "Ninguna", "¿SE OFRECIÓ FECHA?": d.prioridad?.fecha_ofrecida === "SI" ? "Sí" : d.prioridad?.fecha_ofrecida === "NO" ? "No" : "Sin registrar", "FECHA ESTABLECIDA": d.prioridad?.fecha_establecida ? d.prioridad.fecha_establecida.split("-").reverse().join("/") : "N/A", "CLIENTE": d.cliente?.contacto || "N/A", "NIT CLIENTE": d.cliente?.nit || "C/F", "TELÉFONO": d.cliente?.tel || "N/A", "CORREO": d.cliente?.correo || "N/A", "DIRECCIÓN": d.cliente?.dir || "N/A", "OBS. TÉCNICO": d.cliente?.obs_tec || "Ninguna", "SERVICIOS": serv || "Sin servicios", "MARCAS": marcas || "N/A", "SUBTOTAL (Q)": Number(d.subtotal ?? d.total) || 0, "DESCUENTO (Q)": Number(d.descuento?.monto) || 0, "MOTIVO DESCUENTO": d.descuento?.motivo || "N/A", "TOTAL (Q)": Number(d.total) || 0, "RAZÓN SOCIAL": d.facturacion?.nombre || "C/F", "NIT FACTURA": d.facturacion?.nit || "C/F", "MÉTODO ENVÍO": d.metodoEnvio || "N/A", "MÉTODO PAGO": d.pago_metodo || "N/A", "MOTIVO": d.motivo_anulacion || d.motivo_cierre || d.motivo_pausa || "N/A", "LINK DE PAGO": (Array.isArray(d.pago_links) && d.pago_links.length > 1 ? d.pago_links.map(x => `Q ${(Number(x.monto) || 0).toFixed(2)} ${x.link}`).join(" | ") : d.pago_link) || "N/A", "COMPROBANTES": comp.length ? comp.join(", ") : "N/A", "HISTORIAL MSJS": (d.historial_respuestas || []).length };
             });
             const ws = XLSX.utils.json_to_sheet(filas); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Dashboard"); XLSX.writeFile(wb, `Reporte_Dashboard_${Date.now()}.xlsx`); mostrarToast("Exportado a Excel.", "success");
         };
