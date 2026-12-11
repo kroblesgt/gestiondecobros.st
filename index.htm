@@ -874,8 +874,8 @@
                         <div class="card">
                             <h3 class="card-titulo"><span class="paso">3</span> Facturación y forma de pago</h3>
                             <div class="form-grid dos solo-completo">
-                                <div class="input-group"><label for="fac-nit">NIT para factura</label><input type="text" id="fac-nit" placeholder="C/F"></div>
-                                <div class="input-group"><label for="fac-nombre">Nombre en factura</label><input type="text" id="fac-nombre" placeholder="Consumidor final"></div>
+                                <div class="input-group"><label for="fac-nit" id="lbl-fac-nit">NIT para factura</label><input type="text" id="fac-nit" placeholder="C/F"></div>
+                                <div class="input-group"><label for="fac-nombre" id="lbl-fac-nombre">Nombre en factura</label><input type="text" id="fac-nombre" placeholder="Consumidor final"></div>
                             </div>
                             <div class="input-group" style="margin-bottom:14px;">
                                 <span class="etiqueta">Opciones de pago que verá el cliente</span>
@@ -1259,6 +1259,9 @@
                                 <div class="switch"><div><b>Dirección</b></div><label class="toggle"><input type="checkbox" id="conf-req-dir"><span></span></label></div>
                                 <div class="switch"><div><b>Producto, marca y modelo</b><small>En cada servicio que se agregue.</small></div><label class="toggle"><input type="checkbox" id="conf-req-equipo"><span></span></label></div>
                                 <div class="switch"><div><b>Orden de servicio</b><small>Si está apagado, se puede enviar sin orden y registrarla después en el visor.</small></div><label class="toggle"><input type="checkbox" id="conf-req-orden"><span></span></label></div>
+                                <div class="switch"><div><b>NIT para factura</b><small>En cobro completo. Si es consumidor final, se escribe C/F.</small></div><label class="toggle"><input type="checkbox" id="conf-req-fac-nit"><span></span></label></div>
+                                <div class="switch"><div><b>Nombre en factura</b><small>En cobro completo. Si es consumidor final, se escribe Consumidor final.</small></div><label class="toggle"><input type="checkbox" id="conf-req-fac-nombre"><span></span></label></div>
+                                <div class="switch"><div><b>Link de pago</b><small>Cuando la opción de pago es Ambas o Link de Pago.</small></div><label class="toggle"><input type="checkbox" id="conf-req-link"><span></span></label></div>
                                 <div class="panel-pie"><button class="btn btn-primary" onclick="guardarReglasOperacion()"><i class="fas fa-check"></i> Guardar reglas</button></div>
                             </div>
                         </div>
@@ -1593,7 +1596,7 @@
             sla_horas: 24, neonet_habilitado: true, neonet_mensaje_alterno: "", wa_habilitado: true, correo_habilitado: true, precio_diagnostico: 175,
             aviso_global: { activo: false, tipo: "info", texto: "" }, sesion_minutos: 0, make_limite: 1000,
             modo_respuestas: "MANUAL", revision_turnos: {},
-            campos_obligatorios: { correo: false, nit: false, direccion: false, equipo: false, orden: false },
+            campos_obligatorios: { correo: false, nit: false, direccion: false, equipo: false, orden: false, fac_nit: true, fac_nombre: true, link: true },
             correo_textos: {}
         };
         // Textos originales del correo (deben coincidir con functions/index.js).
@@ -1653,6 +1656,7 @@
         const talon = (d, extra = "") => ordenDe(d) ? (() => { const l = normalizarOrdenes(ordenDe(d)); return `<span class="ticket ${extra}" title="${l.length > 1 ? "Órdenes de servicio: " : "Orden de servicio: "}${esc(l.join(", "))}">${esc(l[0])}${l.length > 1 ? ` +${l.length - 1}` : ""}</span>`; })() : `<span class="ticket sin-orden ${extra}" title="La orden de servicio todavía no se ha registrado">Orden pendiente</span>`;
         // La orden puede no existir aún (se crea con los datos que se envían): solo es obligatoria si el administrador lo pide.
         const ordenObligatoria = () => !!camposObligatorios().orden;
+        const linkObligatorio = (metodo) => !!camposObligatorios().link && metodo !== "TRANSFERENCIA" && window.configSistema?.neonet_habilitado !== false;
         // La orden casi nunca existe al cobrar (primero paga, luego se genera): el campo queda oculto tras un enlace,
         // salvo que el administrador la haga obligatoria o la solicitud ya tenga orden.
         window.mostrarCampoOrden = (on, enfocar = true) => {
@@ -1902,7 +1906,7 @@
             document.getElementById("links-pago").classList.toggle("varios", varios);
             if (varios && !filas[0].querySelector(".lp-quitar")) { const b = document.createElement("button"); b.type = "button"; b.className = "lp-quitar"; b.title = "Quitar este link"; b.setAttribute("aria-label", "Quitar este link"); b.innerHTML = '<i class="fas fa-xmark"></i>'; b.onclick = () => { filas[0].remove(); window.sumarLinks(); }; filas[0].appendChild(b); }
             if (!varios) { filas[0]?.querySelector(".lp-quitar")?.remove(); filas[0]?.querySelector(".lp-link") && (filas[0].querySelector(".lp-link").id = "pago-link"); }
-            document.getElementById("lbl-links").innerText = varios ? "Links de pago (uno por monto)" : "Link de Pago";
+            document.getElementById("lbl-links").innerHTML = (varios ? "Links de pago (uno por monto)" : "Link de Pago") + (linkObligatorio(document.getElementById("pago-metodo").value) ? ' <span class="req">*</span>' : "");
             const ay = document.getElementById("links-ayuda");
             if (!varios) { ay.style.display = "none"; return; }
             const suma = filas.reduce((a, f) => a + (parseFloat(f.querySelector(".lp-monto").value) || 0), 0);
@@ -1927,6 +1931,7 @@
             if (met === "TRANSFERENCIA") { input.disabled = true; input.value = ""; }
             else if (window.configSistema?.neonet_habilitado === false) { input.disabled = true; input.value = ""; input.placeholder = "Link de Pago deshabilitado por el administrador"; }
             else { input.disabled = false; input.placeholder = "https://..."; }
+            window.sumarLinks();
         };
         // Mismo comportamiento en Cobro completo y Pago rápido: el diagnóstico tiene precio fijo (se rebaja con descuento);
         // otro concepto borra ese precio, pero respeta un monto escrito a mano.
@@ -2172,13 +2177,14 @@
             dir: { k: "cliente.dir", l: "Dirección", t: "text", max: 300, ancho: true },
             obs_tec: { k: "cliente.obs_tec", l: "Para técnico", t: "text", max: 300, ancho: true },
             orden: { k: "orden_servicio", l: "Orden de servicio", t: "text", max: 200, ph: "Pendiente" },
-            fac_nombre: { k: "facturacion.nombre", l: "Nombre en factura", t: "text", max: 120, ph: "Consumidor final" },
-            fac_nit: { k: "facturacion.nit", l: "NIT para factura", t: "text", max: 30, ph: "C/F" },
+            fac_nombre: { k: "facturacion.nombre", l: "Nombre en factura", t: "text", max: 120, ph: "Consumidor final", req: () => !!camposObligatorios().fac_nombre },
+            fac_nit: { k: "facturacion.nit", l: "NIT para factura", t: "text", max: 30, ph: "C/F", req: () => !!camposObligatorios().fac_nit },
         };
         const MOTIVOS_CORRECCION = ["Dato mal escrito", "El cliente actualizó sus datos", "Faltaba información", "Datos para la factura"];
+        const esReq = (f) => typeof f.req === "function" ? f.req() : !!f.req;
         const normalCampo = (id, v) => id === "orden" ? textoOrdenes(v) : String(v ?? "").trim();
         const valorCampo = (d, id) => normalCampo(id, CAMPOS_DATOS[id].k.split(".").reduce((o, p) => (o == null ? o : o[p]), d));
-        const htmlCampoDatos = (d, id, ancho) => { const f = CAMPOS_DATOS[id]; return `<div class="input-group${f.ancho || ancho ? " ancho" : ""}"><label for="cd-${id}">${esc(f.l)}${f.req ? ' <span class="req">*</span>' : ""}</label><input type="${f.t}" id="cd-${id}" data-c="${id}" maxlength="${f.max}" value="${esc(valorCampo(d, id))}" placeholder="${esc(f.ph || "")}" autocomplete="off"><div class="cd-antes" hidden></div></div>`; };
+        const htmlCampoDatos = (d, id, ancho) => { const f = CAMPOS_DATOS[id]; return `<div class="input-group${f.ancho || ancho ? " ancho" : ""}"><label for="cd-${id}">${esc(f.l)}${esReq(f) ? ' <span class="req">*</span>' : ""}</label><input type="${f.t}" id="cd-${id}" data-c="${id}" maxlength="${f.max}" value="${esc(valorCampo(d, id))}" placeholder="${esc(f.ph || "")}" autocomplete="off"><div class="cd-antes" hidden></div></div>`; };
         // Marca en color lo que cambió (con el dato anterior debajo) y sabe leer y validar los cambios.
         const conectarCamposDatos = (ov, d, alCambiar) => {
             const inputs = [...ov.querySelectorAll("input[data-c]")];
@@ -2193,7 +2199,7 @@
             const validar = () => {
                 for (const i of inputs) {
                     const f = CAMPOS_DATOS[i.dataset.c], v = i.value.trim();
-                    if (f.req && !v) { i.focus(); mostrarToast(`${f.l}: no puede quedar vacío.`, "warning"); return false; }
+                    if (esReq(f) && !v) { i.focus(); mostrarToast(`${f.l}: no puede quedar vacío.${f.ph === "C/F" ? " Si es consumidor final, escribe C/F." : f.ph === "Consumidor final" ? " Si es consumidor final, escríbelo así." : ""}`, "warning"); return false; }
                     if (f.t === "email" && v && !RE_CORREO.test(v)) { i.focus(); mostrarToast("Escribe un correo válido.", "warning"); return false; }
                 }
                 return true;
@@ -2258,7 +2264,8 @@
             const dsc = Number(d.descuento?.monto) > 0 ? `<li class="rv-desc"><span>Descuento${d.descuento.tipo === "PORCENTAJE" ? ` (${Number(d.descuento.valor) || 0}%)` : ""}</span><b class="num">− Q ${fmtQ(d.descuento.monto)}</b></li>` : "";
             const metodo = { AMBOS: "Link de Pago y transferencia", NEONET: "Solo Link de Pago", TRANSFERENCIA: "Solo transferencia" }[d.pago_metodo] || "";
             const links = d.pago_metodo === "TRANSFERENCIA" ? [] : linksDe(d);
-            const filasLinks = links.map((x, i) => { const u = safeUrl(x.link); return `<li class="rv-link"><div class="rv-link-cab"><label for="rv-link-${i}">${links.length > 1 ? `Link ${i + 1}${x.concepto ? ` · ${esc(x.concepto)}` : ""} · <b class="num">Q ${fmtQ(x.monto)}</b>` : "Link de pago"}</label><a class="rv-abrir" href="${esc(u || "#")}" target="_blank" rel="noopener noreferrer"${u ? "" : " hidden"}>Abrir para revisar <i class="fas fa-arrow-up-right-from-square" style="font-size:11px;"></i></a></div><input type="url" id="rv-link-${i}" data-l="${i}" maxlength="1500" value="${esc(x.link)}" placeholder="https://…" autocomplete="off"><div class="cd-antes" hidden></div></li>`; }).join("");
+            const linkReq = d.pago_metodo === "NEONET" || links.length > 1 || linkObligatorio(d.pago_metodo || "AMBOS");
+            const filasLinks = links.map((x, i) => { const u = safeUrl(x.link); return `<li class="rv-link"><div class="rv-link-cab"><label for="rv-link-${i}">${links.length > 1 ? `Link ${i + 1}${x.concepto ? ` · ${esc(x.concepto)}` : ""} · <b class="num">Q ${fmtQ(x.monto)}</b>` : "Link de pago"}${linkReq ? ' <span class="req">*</span>' : ""}</label><a class="rv-abrir" href="${esc(u || "#")}" target="_blank" rel="noopener noreferrer"${u ? "" : " hidden"}>Abrir para revisar <i class="fas fa-arrow-up-right-from-square" style="font-size:11px;"></i></a></div><input type="url" id="rv-link-${i}" data-l="${i}" maxlength="1500" value="${esc(x.link)}" placeholder="https://…" autocomplete="off"><div class="cd-antes" hidden></div></li>`; }).join("");
             return `<ul class="lista-serv rv-cobro">${servs}${dsc}<li class="rv-total"><span>Total a pagar</span><b class="num">Q ${fmtQ(d.total)}</b></li>${metodo ? `<li><span>Forma de pago</span><span>${esc(metodo)}</span></li>` : ""}${filasLinks}</ul><p class="ayuda" style="margin:6px 0 0;">${links.length ? "Puedes corregir los links; los montos se reenvían igual." : "Los montos se reenvían igual."} Si un monto está mal, anula esta solicitud y crea una nueva.</p>`;
         };
         // Revisar y reenviar: muestra lo que le llegará al cliente y deja corregir los datos antes de enviar.
@@ -2289,11 +2296,11 @@
                 const correo = ov.querySelector("#cd-correo").value.trim();
                 if (!RE_CORREO.test(correo)) { ov.querySelector("#cd-correo").focus(); return mostrarToast("Escribe un correo válido.", "warning"); }
                 if (!campos_.validar()) return;
-                const linkObligatorio = d.pago_metodo === "NEONET" || linksOrig.length > 1;
+                const linkReq = d.pago_metodo === "NEONET" || linksOrig.length > 1 || linkObligatorio(d.pago_metodo || "AMBOS");
                 for (const inp of inLinks) {
                     const v = inp.value.trim();
                     if (v && !safeUrl(v)) { inp.focus(); return mostrarToast("El link de pago debe empezar con https://", "warning"); }
-                    if (!v && linkObligatorio) { inp.focus(); return mostrarToast("Escribe el link de pago.", "warning"); }
+                    if (!v && linkReq) { inp.focus(); return mostrarToast("Escribe el link de pago.", "warning"); }
                 }
                 const motivo = ov.querySelector("#reenvio-motivo").value;
                 if (!motivo) { ov.querySelector("#reenvio-motivo").focus(); return mostrarToast("Elige el motivo del reenvío.", "warning"); }
@@ -2550,6 +2557,19 @@
                 if (req.correo && !correoCliente) faltan.push("correo");
                 if (req.orden && !document.getElementById("cli-orden").value.trim()) faltan.push("orden de servicio");
                 if (faltan.length) return mostrarToast(`Falta: ${faltan.join(", ")} del cliente.`, "warning");
+            }
+            if (esEnvio) {
+                const req = camposObligatorios();
+                const faltaFac = [["fac-nit", req.fac_nit, "NIT para factura (si es consumidor final, escribe C/F)"], ["fac-nombre", req.fac_nombre, "nombre en factura (si es consumidor final, escribe Consumidor final)"]].filter(([idc, on]) => !rapido && on && !document.getElementById(idc).value.trim());
+                if (faltaFac.length) { document.getElementById(faltaFac[0][0]).focus(); return mostrarToast(`Falta: ${faltaFac.map(x => x[2]).join(" y ")}.`, "warning"); }
+                const metodoSel = document.getElementById("pago-metodo").value;
+                if (metodoSel !== "TRANSFERENCIA" && window.configSistema?.neonet_habilitado !== false) {
+                    for (const inp of filasLink().map(f => f.querySelector(".lp-link"))) {
+                        const v = inp.value.trim();
+                        if (v && !safeUrl(v)) { inp.focus(); return mostrarToast("El link de pago debe empezar con https://", "warning"); }
+                        if (!v && linkObligatorio(metodoSel)) { inp.focus(); return mostrarToast("Escribe el link de pago.", "warning"); }
+                    }
+                }
             }
             if (correoCliente && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoCliente)) return mostrarToast("El correo del cliente no es válido.", "warning");
             if (metodo === "Correo" && !correoCliente) return mostrarToast("Escribe el correo del cliente.", "warning");
@@ -2928,7 +2948,7 @@
             await guardarGeneral({
                 sla_horas: sla, precio_diagnostico: Math.round(precio * 100) / 100,
                 sesion_minutos: parseInt(document.getElementById("conf-sesion-min").value, 10) || 0,
-                campos_obligatorios: { correo: document.getElementById("conf-req-correo").checked, nit: document.getElementById("conf-req-nit").checked, direccion: document.getElementById("conf-req-dir").checked, equipo: document.getElementById("conf-req-equipo").checked, orden: document.getElementById("conf-req-orden").checked }
+                campos_obligatorios: { correo: document.getElementById("conf-req-correo").checked, nit: document.getElementById("conf-req-nit").checked, direccion: document.getElementById("conf-req-dir").checked, equipo: document.getElementById("conf-req-equipo").checked, orden: document.getElementById("conf-req-orden").checked, fac_nit: document.getElementById("conf-req-fac-nit").checked, fac_nombre: document.getElementById("conf-req-fac-nombre").checked, link: document.getElementById("conf-req-link").checked }
             }, "Reglas guardadas.", "aj-reglas");
         };
 
@@ -3456,7 +3476,7 @@
                 set("conf-correo-estado", cfg.correo_habilitado !== false); set("conf-wa-estado", cfg.wa_habilitado !== false); set("conf-modo-completo", cfg.modo_completo !== false); set("conf-modo-rapido", cfg.modo_rapido !== false); set("conf-make-limite", cfg.make_limite || 1000);
                 // Reglas
                 set("conf-sla", cfg.sla_horas || 24); set("conf-precio-diag", cfg.precio_diagnostico ?? 175); set("conf-sesion-min", String(cfg.sesion_minutos || 0));
-                set("conf-req-correo", req.correo); set("conf-req-nit", req.nit); set("conf-req-dir", req.direccion); set("conf-req-equipo", req.equipo); set("conf-req-orden", req.orden);
+                set("conf-req-correo", req.correo); set("conf-req-nit", req.nit); set("conf-req-dir", req.direccion); set("conf-req-equipo", req.equipo); set("conf-req-orden", req.orden); set("conf-req-fac-nit", req.fac_nit); set("conf-req-fac-nombre", req.fac_nombre); set("conf-req-link", req.link);
                 // Pagos
                 set("conf-neonet-estado", cfg.neonet_habilitado === false ? "false" : "true"); set("conf-neonet-msg", cfg.neonet_mensaje_alterno || "");
                 set("conf-banco", b.banco); set("conf-banco-tipo", b.tipo); set("conf-banco-numero", b.numero); set("conf-banco-titular", b.titular);
@@ -3475,7 +3495,7 @@
                 const bC = document.getElementById("btn-enviar-correo"); if (bC) bC.style.display = cfg.correo_habilitado === false ? "none" : "";
                 window.aplicarTiposCobro?.();
                 const marcaReq = (id, txt, on) => { const l = document.getElementById(id); if (l) l.innerHTML = esc(txt) + (on ? ' <span class="req">*</span>' : ""); };
-                marcaReq("lbl-cli-orden", "Orden(es) de servicio", ordenObligatoria()); window.mostrarCampoOrden?.(false); marcaReq("lbl-cli-nit", "NIT", req.nit); marcaReq("lbl-cli-dir", "Dirección", req.direccion); marcaReq("lbl-cli-correo", "Correo", req.correo);
+                marcaReq("lbl-cli-orden", "Orden(es) de servicio", ordenObligatoria()); window.mostrarCampoOrden?.(false); marcaReq("lbl-cli-nit", "NIT", req.nit); marcaReq("lbl-cli-dir", "Dirección", req.direccion); marcaReq("lbl-cli-correo", "Correo", req.correo); marcaReq("lbl-fac-nit", "NIT para factura", req.fac_nit); marcaReq("lbl-fac-nombre", "Nombre en factura", req.fac_nombre);
                 ["lbl-producto", "lbl-marca", "lbl-modelo"].forEach((id, i) => marcaReq(id, ["Producto", "Marca", "Modelo"][i], req.equipo));
                 const lI = document.getElementById("pago-link");
                 if (lI && cfg.neonet_habilitado === false) { lI.disabled = true; lI.value = ""; lI.placeholder = "Link de Pago deshabilitado"; } else window.toggleLinkPago();
