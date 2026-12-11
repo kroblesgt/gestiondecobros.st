@@ -441,6 +441,11 @@
         .cd-grid .ancho { grid-column: 1 / -1; }
         .cd-grid input.cambiado { border-color: var(--ambar, #B7791F); background: color-mix(in srgb, var(--ambar, #B7791F) 7%, transparent); }
         .cd-antes { font-size: 12px; color: var(--texto-2); margin-top: 3px; }
+        .rv-sub { font-size: 13px; font-weight: 600; color: var(--texto); margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--linea); }
+        .rv-sub.primero { margin-top: 0; padding-top: 0; border-top: 0; }
+        .rv-cobro li a { white-space: nowrap; font-size: 13px; }
+        .rv-cobro .rv-total { font-weight: 700; border-bottom-style: solid; }
+        .rv-cobro .rv-desc .num { color: var(--ambar, #B45309); }
         @media (max-width: 640px) { .cd-grid { grid-template-columns: minmax(0, 1fr); } }
         .subtitulo-lista { font-size: 14px; font-weight: 700; color: var(--texto-2, #334155); margin: 0 0 8px; }
         .vista-previa-outlook { background: #fff; border: 1px solid var(--borde, #CBD5E1); border-radius: 10px; padding: 18px 20px; font-family: Calibri, Arial, sans-serif; font-size: 14.5px; line-height: 1.5; color: #1F2937; white-space: pre-wrap; min-height: 300px; }
@@ -2152,78 +2157,135 @@
             hist.push({ tipo: "agente", fecha: new Date().toISOString(), agente: quien, mensaje: `🧾 Completada con ${r.orden.includes(",") ? "órdenes de servicio" : "orden de servicio"} ${r.orden}.`, enviado_por_correo: false });
         };
         // ---- Corregir correo y reenviar la MISMA solicitud (sin abrir otro seguimiento) ----
-        const pedirReenvio = (d) => new Promise((resolve) => {
-            const motivos = ["Correo mal escrito", "Rebotó: \"No se puede entregar\"", "Error al enviar", "El cliente pidió otro correo", "El cliente no lo recibió"];
-            const ov = document.createElement("div"); ov.className = "modal-overlay modal-motivo"; ov.style.zIndex = "4000";
-            ov.innerHTML = `<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="reenvio-titulo" style="max-width:480px;"><div class="modal-head"><h3 id="reenvio-titulo">Corregir y reenviar</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="muted" style="margin:0 0 14px;">${esc(d.cliente?.contacto || "Cliente")} · ${esc(etiquetaSol(d))} · Q ${fmtQ(d.total)}</p>${d.cliente?.correo ? `<p style="margin:0 0 12px; font-size:13px;">Correo actual: <b>${esc(d.cliente.correo)}</b></p>` : ""}<div class="input-group"><label for="reenvio-correo">Correo correcto <span class="req">*</span></label><input type="email" id="reenvio-correo" maxlength="150" value="${esc(d.cliente?.correo || "")}" placeholder="cliente@correo.com" autocomplete="off"><p class="ayuda">Confírmalo con el cliente, letra por letra.</p></div><div class="input-group"><label for="reenvio-motivo">Motivo <span class="req">*</span></label><select id="reenvio-motivo"><option value="">Elige un motivo…</option>${motivos.map(m => `<option>${esc(m)}</option>`).join("")}</select></div><p class="ayuda" style="margin:0;">Se envía otra vez esta misma solicitud, con el mismo asunto, servicios, total y links. Queda anotado en el historial.</p></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-primary" data-r="1"><i class="fas fa-paper-plane"></i> Reenviar</button></div></div>`;
+        // ---- Datos de la solicitud: corregir, y revisar antes de reenviar. Cada cambio queda en el historial ----
+        const RE_CORREO = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+        const CAMPOS_DATOS = {
+            correo: { k: "cliente.correo", l: "Correo", t: "email", max: 150, ph: "cliente@correo.com" },
+            contacto: { k: "cliente.contacto", l: "Nombre", t: "text", max: 120, req: true },
+            tel: { k: "cliente.tel", l: "Teléfono", t: "tel", max: 60, req: true },
+            nit: { k: "cliente.nit", l: "NIT del cliente", t: "text", max: 30 },
+            dir: { k: "cliente.dir", l: "Dirección", t: "text", max: 300, ancho: true },
+            obs_tec: { k: "cliente.obs_tec", l: "Para técnico", t: "text", max: 300, ancho: true },
+            orden: { k: "orden_servicio", l: "Orden de servicio", t: "text", max: 200, ph: "Pendiente" },
+            fac_nombre: { k: "facturacion.nombre", l: "Nombre en factura", t: "text", max: 120, ph: "Consumidor final" },
+            fac_nit: { k: "facturacion.nit", l: "NIT para factura", t: "text", max: 30, ph: "C/F" },
+        };
+        const MOTIVOS_CORRECCION = ["Dato mal escrito", "El cliente actualizó sus datos", "Faltaba información", "Datos para la factura"];
+        const normalCampo = (id, v) => id === "orden" ? textoOrdenes(v) : String(v ?? "").trim();
+        const valorCampo = (d, id) => normalCampo(id, CAMPOS_DATOS[id].k.split(".").reduce((o, p) => (o == null ? o : o[p]), d));
+        const htmlCampoDatos = (d, id, ancho) => { const f = CAMPOS_DATOS[id]; return `<div class="input-group${f.ancho || ancho ? " ancho" : ""}"><label for="cd-${id}">${esc(f.l)}${f.req ? ' <span class="req">*</span>' : ""}</label><input type="${f.t}" id="cd-${id}" data-c="${id}" maxlength="${f.max}" value="${esc(valorCampo(d, id))}" placeholder="${esc(f.ph || "")}" autocomplete="off"><div class="cd-antes" hidden></div></div>`; };
+        // Marca en color lo que cambió (con el dato anterior debajo) y sabe leer y validar los cambios.
+        const conectarCamposDatos = (ov, d, alCambiar) => {
+            const inputs = [...ov.querySelectorAll("input[data-c]")];
+            const marcar = (inp) => {
+                const id = inp.dataset.c, antes = valorCampo(d, id), cambio = normalCampo(id, inp.value) !== antes;
+                inp.classList.toggle("cambiado", cambio);
+                const a = inp.nextElementSibling; a.hidden = !cambio; a.textContent = cambio ? `Antes: ${antes || "(vacío)"}` : "";
+                if (alCambiar) alCambiar();
+            };
+            inputs.forEach(i => i.addEventListener("input", () => marcar(i)));
+            const cambios = () => inputs.map(i => { const id = i.dataset.c, f = CAMPOS_DATOS[id]; return { id, campo: f.k, etiqueta: f.l, antes: valorCampo(d, id), despues: normalCampo(id, i.value) }; }).filter(x => x.antes !== x.despues);
+            const validar = () => {
+                for (const i of inputs) {
+                    const f = CAMPOS_DATOS[i.dataset.c], v = i.value.trim();
+                    if (f.req && !v) { i.focus(); mostrarToast(`${f.l}: no puede quedar vacío.`, "warning"); return false; }
+                    if (f.t === "email" && v && !RE_CORREO.test(v)) { i.focus(); mostrarToast("Escribe un correo válido.", "warning"); return false; }
+                }
+                return true;
+            };
+            return { cambios, validar };
+        };
+        const abrirModalDatos = (html, alAbrir) => {
+            const ov = document.createElement("div"); ov.className = "modal-overlay modal-motivo"; ov.style.zIndex = "4000"; ov.innerHTML = html;
             document.body.appendChild(ov);
-            const cerrar = (v) => { document.removeEventListener("keydown", tecla); ov.remove(); resolve(v); };
-            const tecla = (e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(null); } };
+            let tecla; const cerrar = () => { document.removeEventListener("keydown", tecla); ov.remove(); };
+            tecla = (e) => { if (e.key === "Escape") { e.stopPropagation(); ov.dispatchEvent(new CustomEvent("cerrar")); } };
             document.addEventListener("keydown", tecla);
+            if (alAbrir) setTimeout(() => alAbrir(ov), 30);
+            return { ov, cerrar };
+        };
+        // Guarda los datos corregidos y deja el registro: quién, cuándo, dato anterior → nuevo y motivo.
+        const guardarCambiosDatos = async (d, cambios, motivo, titulo, extra = {}) => {
+            const ahora = new Date();
+            const upd = { ultima_actividad: ahora, actualizado_por: window.userName, fecha_actualizacion: ahora, ...extra };
+            if (cambios.length) {
+                const lineas = cambios.map(x => `• ${x.etiqueta}: ${x.antes || "(vacío)"} → ${x.despues || "(vacío)"}`).join("\n");
+                upd.historial_respuestas = [...(d.historial_respuestas || []), { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `${titulo}\n${lineas}\nMotivo: ${motivo}`, enviado_por_correo: false, ...(window.visorModoRevision === d.id ? { revision: "NOTA" } : {}) }];
+                upd.cambios_cliente = [...(d.cambios_cliente || []), { fecha: ahora.toISOString(), por: window.userName, motivo, cambios: cambios.map(({ campo, antes, despues }) => ({ campo, antes, despues })) }];
+                cambios.forEach(x => { upd[x.campo] = x.despues; if (x.campo === "orden_servicio") upd.ordenes_servicio = normalizarOrdenes(x.despues); });
+            }
+            await updateDoc(doc(db, "Cobros", d.id), upd);
+        };
+
+        // Corregir datos (sin enviar nada al cliente)
+        window.corregirDatosCliente = async (id) => {
+            const d = window.allDashboardData.find(x => x.id === id); if (!d) return;
+            const campos = ["contacto", "tel", "nit", "correo", "dir", "obs_tec", ...(d.tipo_cobro === "RAPIDO" ? [] : ["fac_nombre", "fac_nit"])];
+            const r = await new Promise((resolve) => {
+                const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cd-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="cd-titulo">Corregir datos del cliente</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="muted" style="margin:0 0 14px;">${esc(d.cliente?.contacto || "Cliente")} · ${esc(etiquetaSol(d))} · Q ${fmtQ(d.total)}</p><div class="cd-grid">${campos.map(c => htmlCampoDatos(d, c)).join("")}</div><p class="ayuda" id="cd-aviso-correo" hidden style="margin:0 0 12px;"><i class="fas fa-circle-info"></i> Cambiar el correo aquí no le envía nada al cliente. Para enviarle la solicitud al correo nuevo, usa “Corregir y reenviar”.</p><div class="input-group"><label for="cd-motivo">Motivo del cambio <span class="req">*</span></label><input type="text" id="cd-motivo" maxlength="200" list="cd-motivos" placeholder="Elige o escribe el motivo" autocomplete="off"><datalist id="cd-motivos">${MOTIVOS_CORRECCION.map(m => `<option value="${esc(m)}">`).join("")}</datalist></div><p class="ayuda" style="margin:0;">Queda en el historial quién lo cambió, cuándo y cuál era el dato anterior.</p></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-primary" data-r="1"><i class="fas fa-check"></i> Guardar cambios</button></div></div>`, (o) => o.querySelector("#cd-contacto").focus());
+                const fin = (v) => { cerrar(); resolve(v); };
+                const campos_ = conectarCamposDatos(ov, d, () => { ov.querySelector("#cd-aviso-correo").hidden = !campos_.cambios().some(x => x.id === "correo"); });
+                ov.addEventListener("cerrar", () => fin(null));
+                ov.addEventListener("click", (e) => {
+                    const b = e.target.closest("[data-r]");
+                    if (e.target === ov || (b && b.dataset.r === "0")) return fin(null);
+                    if (!b) return;
+                    const cambios = campos_.cambios();
+                    if (!cambios.length) return mostrarToast("No cambiaste ningún dato.", "info");
+                    if (!campos_.validar()) return;
+                    const motivo = ov.querySelector("#cd-motivo").value.trim();
+                    if (!motivo) { ov.querySelector("#cd-motivo").focus(); return mostrarToast("Escribe el motivo del cambio.", "warning"); }
+                    fin({ cambios, motivo });
+                });
+            });
+            if (!r) return;
+            try { await guardarCambiosDatos(d, r.cambios, r.motivo, "✏️ Datos del cliente corregidos"); mostrarToast(r.cambios.length === 1 ? `${r.cambios[0].etiqueta}: corregido.` : `${r.cambios.length} datos corregidos.`, "success"); }
+            catch (e) { console.error(e); mostrarToast("No se pudieron guardar los cambios.", "error"); }
+        };
+
+        // Lo que se cobra (solo lectura): se reenvía igual.
+        const resumenCobroHTML = (d) => {
+            const servs = (d.servicios || []).map(s => `<li><span>${esc(s.tipo || "Servicio")}${s.detalle ? `<small>${esc(s.detalle)}</small>` : ""}</span><b class="num">Q ${fmtQ(s.precio)}</b></li>`).join("");
+            const dsc = Number(d.descuento?.monto) > 0 ? `<li class="rv-desc"><span>Descuento${d.descuento.tipo === "PORCENTAJE" ? ` (${Number(d.descuento.valor) || 0}%)` : ""}</span><b class="num">− Q ${fmtQ(d.descuento.monto)}</b></li>` : "";
+            const metodo = { AMBOS: "Link de Pago y transferencia", NEONET: "Solo Link de Pago", TRANSFERENCIA: "Solo transferencia" }[d.pago_metodo] || "";
+            const links = Array.isArray(d.pago_links) && d.pago_links.length ? d.pago_links : (d.pago_link ? [{ link: d.pago_link, monto: d.total }] : []);
+            const filasLinks = d.pago_metodo === "TRANSFERENCIA" ? "" : links.map((x, i) => `<li><span>${links.length > 1 ? `Link ${i + 1}` : "Link de pago"}${x.concepto ? ` · ${esc(x.concepto)}` : ""}${links.length > 1 ? ` · <b class="num">Q ${fmtQ(x.monto)}</b>` : ""}</span>${safeUrl(x.link) ? `<a href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener noreferrer">Abrir para revisar <i class="fas fa-arrow-up-right-from-square" style="font-size:11px;"></i></a>` : '<span class="muted">sin link</span>'}</li>`).join("");
+            return `<ul class="lista-serv rv-cobro">${servs}${dsc}<li class="rv-total"><span>Total a pagar</span><b class="num">Q ${fmtQ(d.total)}</b></li>${metodo ? `<li><span>Forma de pago</span><span>${esc(metodo)}</span></li>` : ""}${filasLinks}</ul><p class="ayuda" style="margin:6px 0 0;">Los montos y los links se reenvían igual. Si alguno está mal, anula esta solicitud y crea una nueva.</p>`;
+        };
+        // Revisar y reenviar: muestra lo que le llegará al cliente y deja corregir los datos antes de enviar.
+        const pedirReenvio = (d) => new Promise((resolve) => {
+            const motivos = ["Correo mal escrito", "Rebotó: \"No se puede entregar\"", "Error al enviar", "El cliente pidió otro correo", "El cliente no lo recibió", "Datos del cliente incorrectos"];
+            const rapido = d.tipo_cobro === "RAPIDO";
+            const campos = rapido ? ["contacto", "tel", "orden"] : ["contacto", "tel", "dir", "orden"];
+            const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="reenvio-titulo" style="max-width:620px;"><div class="modal-head"><h3 id="reenvio-titulo">Revisar y reenviar</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="muted" style="margin:0 0 6px;">${esc(d.cliente?.contacto || "Cliente")} · ${esc(etiquetaSol(d))}</p><p class="ayuda" style="margin:0 0 14px;">Estos son los datos que le llegarán al cliente. Si alguno está mal, corrígelo aquí antes de reenviar.</p><div class="cd-grid">${htmlCampoDatos(d, "correo", true).replace('<label for="cd-correo">Correo', '<label for="cd-correo">Se enviará a <span class="req">*</span>')}</div><h4 class="rv-sub">Datos que van en el correo</h4><div class="cd-grid">${campos.map(c => htmlCampoDatos(d, c, c === "orden")).join("")}</div>${rapido ? "" : `<h4 class="rv-sub">Facturar a</h4><div class="cd-grid">${htmlCampoDatos(d, "fac_nombre")}${htmlCampoDatos(d, "fac_nit")}</div>`}<h4 class="rv-sub">Lo que se cobra</h4>${resumenCobroHTML(d)}<div class="input-group" style="margin-top:16px;"><label for="reenvio-motivo">Motivo del reenvío <span class="req">*</span></label><select id="reenvio-motivo"><option value="">Elige un motivo…</option>${motivos.map(m => `<option>${esc(m)}</option>`).join("")}</select></div><label class="confirmar" style="margin:4px 0 0;"><input type="checkbox" id="reenvio-ok"> <span>Revisé con el cliente que los datos estén correctos.</span></label></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-primary" data-r="1" id="reenvio-btn"><i class="fas fa-paper-plane"></i> Reenviar</button></div></div>`, (o) => { const i = o.querySelector("#cd-correo"); i.focus(); i.select(); });
+            const fin = (v) => { cerrar(); resolve(v); };
+            const btn = ov.querySelector("#reenvio-btn");
+            const campos_ = conectarCamposDatos(ov, d, () => { const n = campos_.cambios().filter(x => x.id !== "correo").length; btn.innerHTML = n ? '<i class="fas fa-paper-plane"></i> Guardar cambios y reenviar' : '<i class="fas fa-paper-plane"></i> Reenviar'; });
+            ov.addEventListener("cerrar", () => fin(null));
             ov.addEventListener("click", (e) => {
                 const b = e.target.closest("[data-r]");
-                if (e.target === ov || (b && b.dataset.r === "0")) return cerrar(null);
+                if (e.target === ov || (b && b.dataset.r === "0")) return fin(null);
                 if (!b) return;
-                const correo = ov.querySelector("#reenvio-correo").value.trim(); const motivo = ov.querySelector("#reenvio-motivo").value;
-                if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(correo)) { ov.querySelector("#reenvio-correo").focus(); return mostrarToast("Escribe un correo válido.", "warning"); }
+                const correo = ov.querySelector("#cd-correo").value.trim();
+                if (!RE_CORREO.test(correo)) { ov.querySelector("#cd-correo").focus(); return mostrarToast("Escribe un correo válido.", "warning"); }
+                if (!campos_.validar()) return;
+                const motivo = ov.querySelector("#reenvio-motivo").value;
                 if (!motivo) { ov.querySelector("#reenvio-motivo").focus(); return mostrarToast("Elige el motivo del reenvío.", "warning"); }
-                cerrar({ correo, motivo });
+                if (!ov.querySelector("#reenvio-ok").checked) { ov.querySelector("#reenvio-ok").focus(); return mostrarToast("Confirma que revisaste los datos con el cliente.", "warning"); }
+                // El cambio de correo lo registra el servidor al reenviar; aquí van los demás datos.
+                fin({ correo, motivo, cambios: campos_.cambios().filter(x => x.id !== "correo") });
             });
-            setTimeout(() => { const i = ov.querySelector("#reenvio-correo"); i.focus(); i.select(); }, 30);
         });
         window.reenviarSolicitud = async (id) => {
             const d = window.allDashboardData.find(x => x.id === id); if (!d) return;
             const r = await pedirReenvio(d); if (!r) return;
-            const btn = document.querySelector(".btn-reenviar"); if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reenviando…'; }
+            const btn = document.querySelector(".btn-reenviar"); const restaurar = () => { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Corregir y reenviar'; } };
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reenviando…'; }
+            // Primero se guardan los datos corregidos, para que el correo salga con ellos. El asunto se arma otra vez con los datos actuales.
+            try { await guardarCambiosDatos(d, r.cambios, r.motivo, "✏️ Datos corregidos antes de reenviar", { correo_asunto: "" }); }
+            catch (e) { console.error(e); restaurar(); return mostrarToast("No se pudieron guardar los datos. No se reenvió nada.", "error"); }
             try { await fnEnviarCorreo({ ticketId: id, tipo: "REENVIO", correo: r.correo, motivo: r.motivo }); mostrarToast(`Solicitud reenviada a ${r.correo}.`, "success"); }
-            catch (e) { console.error(e); mostrarToast(mensajeError(e, "No se pudo reenviar. El correo no se cambió."), "error"); if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Corregir y reenviar'; } }
-        };
-        // ---- Corregir datos del cliente (queda registro en el historial) ----
-        const CAMPOS_CLIENTE = [["contacto", "Nombre", "text", 120], ["tel", "Teléfono", "tel", 60], ["nit", "NIT", "text", 30], ["correo", "Correo", "email", 150], ["dir", "Dirección", "text", 300], ["obs_tec", "Para técnico", "text", 300]];
-        const MOTIVOS_CORRECCION = ["Dato mal escrito", "El cliente actualizó sus datos", "Faltaba información", "Datos para la factura"];
-        const pedirCorreccionCliente = (d) => new Promise((resolve) => {
-            const c = d.cliente || {}; const orig = (k) => String(c[k] ?? "").trim();
-            const ov = document.createElement("div"); ov.className = "modal-overlay modal-motivo"; ov.style.zIndex = "4000";
-            const campo = ([k, l, t, max]) => `<div class="input-group${k === "dir" || k === "obs_tec" ? " ancho" : ""}"><label for="cd-${k}">${esc(l)}${k === "contacto" || k === "tel" ? ' <span class="req">*</span>' : ""}</label><input type="${t}" id="cd-${k}" data-k="${k}" maxlength="${max}" value="${esc(orig(k))}" autocomplete="off"><div class="cd-antes" hidden></div></div>`;
-            ov.innerHTML = `<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cd-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="cd-titulo">Corregir datos del cliente</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="muted" style="margin:0 0 14px;">${esc(c.contacto || "Cliente")} · ${esc(etiquetaSol(d))} · Q ${fmtQ(d.total)}</p><div class="cd-grid">${CAMPOS_CLIENTE.map(campo).join("")}</div><p class="ayuda" id="cd-aviso-correo" hidden style="margin:0 0 12px;"><i class="fas fa-circle-info"></i> Cambiar el correo aquí no le envía nada al cliente. Para enviarle la solicitud al correo nuevo, usa “Corregir y reenviar”.</p><div class="input-group"><label for="cd-motivo">Motivo del cambio <span class="req">*</span></label><input type="text" id="cd-motivo" maxlength="200" list="cd-motivos" placeholder="Elige o escribe el motivo" autocomplete="off"><datalist id="cd-motivos">${MOTIVOS_CORRECCION.map(m => `<option value="${esc(m)}">`).join("")}</datalist></div><p class="ayuda" style="margin:0;">Queda en el historial quién lo cambió, cuándo y cuál era el dato anterior.</p></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-primary" data-r="1"><i class="fas fa-check"></i> Guardar cambios</button></div></div>`;
-            document.body.appendChild(ov);
-            const val = (k) => ov.querySelector(`#cd-${k}`).value.trim();
-            const marcar = (inp) => {
-                const k = inp.dataset.k, antes = orig(k), cambio = inp.value.trim() !== antes;
-                inp.classList.toggle("cambiado", cambio);
-                const a = inp.nextElementSibling; a.hidden = !cambio; a.textContent = cambio ? `Antes: ${antes || "(vacío)"}` : "";
-                if (k === "correo") ov.querySelector("#cd-aviso-correo").hidden = !cambio;
-            };
-            ov.querySelectorAll(".cd-grid input").forEach(i => i.addEventListener("input", () => marcar(i)));
-            const cerrar = (v) => { document.removeEventListener("keydown", tecla); ov.remove(); resolve(v); };
-            const tecla = (e) => { if (e.key === "Escape") { e.stopPropagation(); cerrar(null); } };
-            document.addEventListener("keydown", tecla);
-            ov.addEventListener("click", (e) => {
-                const b = e.target.closest("[data-r]");
-                if (e.target === ov || (b && b.dataset.r === "0")) return cerrar(null);
-                if (!b) return;
-                const cambios = CAMPOS_CLIENTE.filter(([k]) => val(k) !== orig(k)).map(([k, l]) => ({ campo: k, etiqueta: l, antes: orig(k), despues: val(k) }));
-                if (!cambios.length) return mostrarToast("No cambiaste ningún dato.", "info");
-                if (!val("contacto")) { ov.querySelector("#cd-contacto").focus(); return mostrarToast("El nombre no puede quedar vacío.", "warning"); }
-                if (!val("tel")) { ov.querySelector("#cd-tel").focus(); return mostrarToast("El teléfono no puede quedar vacío.", "warning"); }
-                if (val("correo") && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(val("correo"))) { ov.querySelector("#cd-correo").focus(); return mostrarToast("Escribe un correo válido.", "warning"); }
-                const motivo = ov.querySelector("#cd-motivo").value.trim();
-                if (!motivo) { ov.querySelector("#cd-motivo").focus(); return mostrarToast("Escribe el motivo del cambio.", "warning"); }
-                cerrar({ cambios, motivo });
-            });
-            setTimeout(() => ov.querySelector("#cd-contacto").focus(), 30);
-        });
-        window.corregirDatosCliente = async (id) => {
-            const d = window.allDashboardData.find(x => x.id === id); if (!d) return;
-            const r = await pedirCorreccionCliente(d); if (!r) return;
-            const ahora = new Date();
-            const lineas = r.cambios.map(x => `• ${x.etiqueta}: ${x.antes || "(vacío)"} → ${x.despues || "(vacío)"}`).join("\n");
-            const hist = [...(d.historial_respuestas || []), { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✏️ Datos del cliente corregidos\n${lineas}\nMotivo: ${r.motivo}`, enviado_por_correo: false, ...(window.visorModoRevision === id ? { revision: "NOTA" } : {}) }];
-            const registro = { fecha: ahora.toISOString(), por: window.userName, motivo: r.motivo, cambios: r.cambios.map(({ campo, antes, despues }) => ({ campo, antes, despues })) };
-            const upd = { historial_respuestas: hist, cambios_cliente: [...(d.cambios_cliente || []), registro], ultima_actividad: ahora, actualizado_por: window.userName, fecha_actualizacion: ahora };
-            r.cambios.forEach(x => { upd["cliente." + x.campo] = x.despues; });
-            try { await updateDoc(doc(db, "Cobros", id), upd); mostrarToast(r.cambios.length === 1 ? `${r.cambios[0].etiqueta} corregido.` : `${r.cambios.length} datos corregidos.`, "success"); }
-            catch (e) { console.error(e); mostrarToast("No se pudieron guardar los cambios.", "error"); }
+            catch (e) { console.error(e); restaurar(); mostrarToast(mensajeError(e, r.cambios.length ? "Los datos quedaron corregidos, pero no se pudo reenviar. Intenta otra vez." : "No se pudo reenviar. El correo no se cambió."), "error"); }
         };
         // ---- Plantillas para Outlook (Ajustes) ----
         const PLANTILLAS_OUTLOOK_DEFECTO = [{ nombre: "Comprobante recibido", texto: [
