@@ -296,6 +296,14 @@
         .metodo-pago label b { color: var(--ink); font-size: 14px; }
         .metodo-pago label:has(input:checked) { border-color: var(--azul); background: var(--azul-suave); box-shadow: inset 0 0 0 1px var(--azul); }
         .metodo-pago input { position: absolute; opacity: 0; pointer-events: none; }
+        .etapa-seg { margin-top: 6px; }
+        .pasos { display: inline-flex; gap: 3px; vertical-align: middle; }
+        .pasos i { width: 16px; height: 5px; border-radius: 3px; background: var(--linea-fuerte); }
+        .pasos i.on { background: var(--azul); }
+        .pasos.listo i.on { background: var(--verde); }
+        .pasos.error i.on { background: var(--rojo); }
+        .etapa-txt { display: block; font-size: 12px; color: var(--texto-2); margin-top: 3px; line-height: 1.35; }
+        #pills-alertas .f-pill[hidden] { display: none; }
         .bandeja-pausadas { background: #FFF8E8; border: 1px solid #EED9A8; border-radius: var(--radio); padding: 14px 16px; margin-bottom: 16px; }
         .bandeja-pausadas h4 { font-size: 14px; color: #7A4C06; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
         .pausada { background: var(--superficie); border: 1px solid #EED9A8; border-radius: var(--radio-sm); padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
@@ -837,7 +845,7 @@
                 <div class="nav-grupo" id="grupo-operacion">Operación</div>
                 <div class="nav-item" id="nav-2" onclick="showSec('sec-2', this)" tabindex="0"><i class="fas fa-file-invoice-dollar"></i> Nuevo cobro</div>
                 <div class="nav-item" id="nav-3" onclick="showSec('sec-3', this)" tabindex="0"><i class="fas fa-list-check"></i> Seguimientos</div>
-                <div class="nav-item" id="nav-8" onclick="showSec('sec-8', this)" tabindex="0"><i class="fas fa-inbox"></i> Bandeja de revisión</div>
+                <div class="nav-item" id="nav-8" onclick="showSec('sec-8', this)" tabindex="0"><i class="fas fa-inbox"></i> Revisión de correo</div>
                 <div class="nav-item" id="nav-9" onclick="showSec('sec-9', this)" tabindex="0"><i class="fas fa-file-pen"></i> Mis plantillas</div>
                 <div class="nav-item" id="nav-4" onclick="showSec('sec-4', this)" tabindex="0"><i class="fas fa-chart-simple"></i> Dashboard</div>
                 <div class="nav-item" id="nav-5" onclick="showSec('sec-5', this)" tabindex="0"><i class="fas fa-users-viewfinder"></i> Monitor de agentes</div>
@@ -1039,9 +1047,12 @@
                         <button class="seg-op" data-estado="TODAS" onclick="cambiarEstadoSeg('TODAS')">Todas <span class="num" id="seg-n-todas">0</span></button>
                     </div>
                     <div class="filter-pills" role="tablist" aria-label="Filtro rápido" id="pills-alertas">
-                        <button class="f-pill p-alert" onclick="aplicarFiltroSeguimientos('ATRASO', this)">Atrasadas o con error <span class="badge" id="pill-count-atraso">0</span></button>
-                        <button class="f-pill p-comp" onclick="aplicarFiltroSeguimientos('COMPROBANTE', this)">Comprobante recibido <span class="badge" id="pill-count-comp">0</span></button>
-                        <button class="f-pill p-resp" onclick="aplicarFiltroSeguimientos('NUEVA_RESPUESTA', this)">Respuesta nueva <span class="badge" id="pill-count-resp">0</span></button>
+                        <button class="f-pill p-alert" id="pill-error" onclick="aplicarFiltroSeguimientos('ERROR', this)">Correo con problema <span class="badge" id="pill-count-error">0</span></button>
+                        <button class="f-pill p-alert" onclick="aplicarFiltroSeguimientos('ATRASO', this)"><span id="pill-lbl-atraso">Sin actividad +24 h</span> <span class="badge" id="pill-count-atraso">0</span></button>
+                        <button class="f-pill" onclick="aplicarFiltroSeguimientos('ESPERANDO', this)">Esperando respuesta <span class="badge" id="pill-count-esperando">0</span></button>
+                        <button class="f-pill p-resp" onclick="aplicarFiltroSeguimientos('RESPONDIO', this)">Respondieron <span class="badge" id="pill-count-respondio">0</span></button>
+                        <button class="f-pill p-comp" onclick="aplicarFiltroSeguimientos('COMPROBANTE', this)">Con comprobante <span class="badge" id="pill-count-comp">0</span></button>
+                        <button class="f-pill p-resp" id="pill-nueva" onclick="aplicarFiltroSeguimientos('NUEVA_RESPUESTA', this)">Respuesta nueva <span class="badge" id="pill-count-resp">0</span></button>
                     </div>
                 </div>
 
@@ -1079,7 +1090,7 @@
             </section>
 
             <!-- ================= BANDEJA DE REVISIÓN ================= -->
-            <section id="sec-8" style="display:none" data-titulo="Bandeja de revisión">
+            <section id="sec-8" style="display:none" data-titulo="Revisión de correo">
                 <div class="rev-aviso" id="rev-aviso"></div>
 
                 <div class="problemas" id="rev-problemas">
@@ -1287,7 +1298,7 @@
                                 <h3 class="card-titulo">Cómo llegan las respuestas de los clientes</h3>
                                 <p class="card-sub">Los cobros siempre se envían desde Soporte ST por Make. Esto define qué pasa cuando el cliente contesta.</p>
                                 <div class="modo-opciones">
-                                    <label class="modo-opcion"><input type="radio" name="conf-modo" value="MANUAL"><span><b>Revisión manual</b><small>Make solo envía (≈2 créditos por correo). Las respuestas quedan en la carpeta "gestion de cobros" de Soporte ST y la persona de turno las registra en la Bandeja de revisión. Funciona con el plan gratuito.</small></span></label>
+                                    <label class="modo-opcion"><input type="radio" name="conf-modo" value="MANUAL"><span><b>Revisión manual</b><small>Make solo envía (≈2 créditos por correo). Las respuestas quedan en la carpeta "gestion de cobros" de Soporte ST y la persona de turno las registra en Revisión de correo. Funciona con el plan gratuito.</small></span></label>
                                     <label class="modo-opcion"><input type="radio" name="conf-modo" value="AUTOMATICO"><span><b>Automática con Make</b><small>Cada cobro lleva en copia el buzón de Make. La app cambia el estatus y guarda los comprobantes sola, si el cliente usa "Responder a todos". Necesita el plan Core y encender el escenario "Cobros ST - Respuestas".</small></span></label>
                                 </div>
                             </div>
@@ -1295,7 +1306,7 @@
                                 <h3 class="card-titulo">Turno de revisión</h3>
                                 <p class="card-sub">Quién revisa el correo de Soporte ST cada día. Su nombre aparece arriba para todo el equipo y recibe las alertas de solicitudes sin respuesta. Puede haber más de una persona por día.</p>
                                 <div class="table-responsive"><table class="turnos-tabla"><thead><tr><th>Persona</th><th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th></tr></thead><tbody id="tabla-turnos"></tbody></table></div>
-                                <p class="ayuda">Quien revisa necesita la pantalla "Bandeja de revisión" en su rol y tener asignadas las campañas que va a revisar.</p>
+                                <p class="ayuda">Quien revisa necesita la pantalla "Revisión de correo" en su rol y tener asignadas las campañas que va a revisar.</p>
                                 <div class="panel-pie"><button class="btn btn-primary" onclick="guardarRevision()"><i class="fas fa-check"></i> Guardar respuestas y turno</button></div>
                             </div>
                         </div>
@@ -1599,7 +1610,7 @@
                             <div class="permisos">
                                 <label class="checkbox-wrapper"><input type="checkbox" class="chk-perm" value="2"> Nuevo cobro</label>
                                 <label class="checkbox-wrapper"><input type="checkbox" class="chk-perm" value="3"> Seguimientos</label>
-                                <label class="checkbox-wrapper"><input type="checkbox" class="chk-perm" value="8"> Bandeja de revisión</label>
+                                <label class="checkbox-wrapper"><input type="checkbox" class="chk-perm" value="8"> Revisión de correo</label>
                                 <label class="checkbox-wrapper"><input type="checkbox" class="chk-perm" value="9"> Mis plantillas</label>
                                 <label class="checkbox-wrapper"><input type="checkbox" class="chk-perm" value="4"> Dashboard</label>
                                 <label class="checkbox-wrapper"><input type="checkbox" class="chk-perm" value="5"> Monitor</label>
@@ -3518,7 +3529,7 @@
         window.cambiarEstadoSeg = (estado) => {
             window.estadoSeg = estado;
             document.querySelectorAll(".seg-op").forEach(b => b.classList.toggle("active", b.dataset.estado === estado));
-            // Los filtros rápidos (atrasadas, comprobante, respuesta nueva) solo aplican a lo abierto.
+            // Los filtros rápidos (etapas, sin actividad, correo con problema) solo aplican a lo abierto.
             document.getElementById("pills-alertas").classList.toggle("oculto", estado === "CERRADAS");
             if (estado === "CERRADAS") { window.filtroActualSeguimiento = "TODOS"; document.querySelectorAll("#pills-alertas .f-pill").forEach(b => b.classList.remove("active")); }
             window.pagActualSeg = 1; renderSeguimientosTable(window.filtroActualSeguimiento);
@@ -3535,6 +3546,21 @@
             return `<span class="badge ${CLASE_BASE[estatus] || `status-cat-${motorDe(estatus)}`}">${esc(estatus || "—")}</span>`;
         }
 
+        // Etapa del cobro, con los mismos pasos que usa quien revisa el correo: Enviado → Respondió → Comprobante → Pago verificado.
+        function etapaSeg(d) {
+            const m = motorDe(d.estatus);
+            const ult = (tipo) => [...(d.historial_respuestas || [])].reverse().find(h => h.revision === tipo);
+            const quien = (h, f) => h ? ` · ${h.agente}, ${hace(new Date(h.fecha))}` : (f ? ` · ${hace(f)}` : "");
+            if (m === "ERROR") return { clave: "ERROR", paso: 1, texto: fueRebote(d) ? `Rebotó${d.rebote?.por ? ` · marcó ${d.rebote.por}, ${hace(new Date(d.rebote.fecha))}` : ""}` : "No se pudo enviar" };
+            if (m === "EXITO") return { clave: "PAGADO", paso: 4, texto: "Pago verificado" + quien(ult("COMPLETAR"), toDate(d.completado_en)) };
+            if (m === "CERRADO" || m === "INACTIVO") return { clave: "CERRADA", paso: 0, texto: "" };
+            if (d.estatus === "COMPROBANTE RECIBIDO" || (d.estatus !== "RECIBIDO" && d.estatus !== "ENVIADO" && d.comprobante_en)) return { clave: "COMPROBANTE", paso: 3, texto: "Con comprobante" + quien(ult("COMPROBANTE"), toDate(d.comprobante_en)) };
+            if (d.estatus === "RECIBIDO" || (d.estatus !== "ENVIADO" && d.primera_respuesta_en)) return { clave: "RESPONDIO", paso: 2, texto: "Respondió" + quien(ult("RESPONDIO"), toDate(d.primera_respuesta_en)) };
+            if (!fueEnviada(d)) return { clave: "OTRA", paso: 0, texto: "" };
+            const f = enviadoEn(d); return { clave: "ESPERANDO", paso: 1, texto: `Esperando respuesta${f ? ` · enviado ${hace(f)}` : ""}` };
+        }
+        const pasosHTML = (e) => e.paso ? `<div class="etapa-seg"><span class="pasos${e.clave === "ERROR" ? " error" : e.paso === 4 ? " listo" : ""}" title="Enviado → Respondió → Comprobante → Pago verificado">${[1, 2, 3, 4].map(i => `<i${i <= e.paso ? ' class="on"' : ""}></i>`).join("")}</span><span class="etapa-txt">${esc(e.texto)}</span></div>` : "";
+
         function renderSeguimientosTable(filtroTipo) {
             const tb = document.getElementById("lista-seguimientos"); let data = window.datosSeguimientos;
             let cA = 0, cC = 0, cR = 0; const now = new Date(); const sla = window.configSistema?.sla_horas || 24;
@@ -3546,7 +3572,8 @@
                 else if (d.nueva_respuesta_cliente) { t = "NUEVA_RESPUESTA"; cR++; }
                 else if (d.estatus === "COMPROBANTE RECIBIDO") { t = "COMPROBANTE"; cC++; }
                 else if (!["EXITO", "CERRADO", "INACTIVO"].includes(motor) && horasSinActividad > sla) { t = "ATRASO"; cA++; }
-                d.temp_alerta = t;
+                d.temp_alerta = t; d.temp_etapa = etapaSeg(d);
+                d.temp_sla = !["EXITO", "CERRADO", "INACTIVO", "ERROR"].includes(motor) && horasSinActividad > sla;
             });
             const tB = (document.getElementById("buscador-tickets")?.value || "").toLowerCase().trim();
             if (tB) data = data.filter(d => [d.ticket, d.orden_servicio, d.cliente?.nit, d.cliente?.contacto, d.cliente?.tel, d.cliente?.correo, d.agente].some(v => String(v || "").toLowerCase().includes(tB)));
@@ -3568,11 +3595,15 @@
             const abiertas = data.filter(d => !esCerrada(d)); const nCerradas = data.length - abiertas.length;
             document.getElementById("seg-n-abiertas").innerText = abiertas.length; document.getElementById("seg-n-cerradas").innerText = nCerradas; document.getElementById("seg-n-todas").innerText = data.length;
             // Los contadores rápidos cuentan solo lo abierto y respetan los filtros de arriba.
-            document.getElementById("pill-count-atraso").innerText = abiertas.filter(d => d.temp_alerta === "ATRASO").length;
-            document.getElementById("pill-count-comp").innerText = abiertas.filter(d => d.temp_alerta === "COMPROBANTE").length;
-            document.getElementById("pill-count-resp").innerText = abiertas.filter(d => d.temp_alerta === "NUEVA_RESPUESTA").length;
+            const cumple = (d, tipo) => tipo === "ATRASO" ? d.temp_sla : tipo === "NUEVA_RESPUESTA" ? !!d.nueva_respuesta_cliente : d.temp_etapa?.clave === tipo;
+            const nPill = (tipo) => abiertas.filter(d => cumple(d, tipo)).length;
+            [["error", "ERROR"], ["atraso", "ATRASO"], ["esperando", "ESPERANDO"], ["respondio", "RESPONDIO"], ["comp", "COMPROBANTE"], ["resp", "NUEVA_RESPUESTA"]].forEach(([id, tipo]) => { document.getElementById("pill-count-" + id).innerText = nPill(tipo); });
+            document.getElementById("pill-lbl-atraso").innerText = `Sin actividad +${sla} h`;
+            // "Correo con problema" y "Respuesta nueva" solo aparecen cuando hay algo (o si están elegidos).
+            document.getElementById("pill-error").hidden = !nPill("ERROR") && filtroTipo !== "ERROR";
+            document.getElementById("pill-nueva").hidden = !nPill("NUEVA_RESPUESTA") && filtroTipo !== "NUEVA_RESPUESTA";
             if (window.estadoSeg === "ABIERTAS") data = abiertas; else if (window.estadoSeg === "CERRADAS") data = data.filter(esCerrada);
-            if (filtroTipo !== "TODOS") data = data.filter(d => d.temp_alerta === filtroTipo);
+            if (filtroTipo && filtroTipo !== "TODOS") data = data.filter(d => cumple(d, filtroTipo));
 
             const tR = data.length; const tP = Math.ceil(tR / window.limitePagSeg) || 1;
             window.pagActualSeg = Math.min(Math.max(window.pagActualSeg, 1), tP);
@@ -3619,7 +3650,7 @@
                     total: `<td class="num" style="text-align:right; font-weight:600; white-space:nowrap;">Q ${fmtQ(d.total)}</td>`,
                     agente: `<td>${esc(d.agente || "Sin agente")}</td>`,
                     canal: `<td>${canal === "WhatsApp" ? '<i class="fab fa-whatsapp" style="color:#178a43;"></i> WhatsApp' : canal === "Correo" ? '<i class="fas fa-envelope" style="color:var(--azul);"></i> Correo' : esc(canal || "—")}</td>`,
-                    estatus: `<td><div style="display:flex; align-items:center; gap:8px;">${badgeEstatus(d.estatus)} ${icA}</div>${mT}</td>`,
+                    estatus: `<td><div style="display:flex; align-items:center; gap:8px;">${badgeEstatus(d.estatus)} ${icA}</div>${pasosHTML(d.temp_etapa || etapaSeg(d))}${mT}</td>`,
                     mensaje: `<td>${mC}</td>`,
                     adjuntos: `<td style="text-align:center;">${aH}</td>`,
                     fecha_ofrecida: `<td>${d.prioridad?.fecha_ofrecida === "SI" ? `<span style="color:#1E6B3A; font-weight:600;">Sí</span>${d.prioridad.fecha_establecida ? `<small style="display:block;">${esc(d.prioridad.fecha_establecida.split("-").reverse().join("/"))}</small>` : ""}` : d.prioridad?.fecha_ofrecida === "NO" ? '<span style="color:#9B1C1C; font-weight:600;">No</span>' : '<span style="color:var(--texto-3);">—</span>'}</td>`,
@@ -3824,7 +3855,7 @@
 
             onSnapshot(doc(db, "Configuracion", "Plantillas"), s => { if (s.exists() && s.data().whatsapp) window.configPlantillas.whatsapp = s.data().whatsapp; set("conf-plantilla-wa", window.configPlantillas.whatsapp); window.actualizarVistaPreviaWA(); }, errorEscucha("las plantillas"));
 
-            const NOMBRES_MODULO = { "0": "Roles", "0-1": "Campañas", "1": "Usuarios", "2": "Nuevo cobro", "3": "Seguimientos", "8": "Bandeja de revisión", "9": "Mis plantillas", "4": "Dashboard", "5": "Monitor", "6": "Avisos", "7": "Ajustes" };
+            const NOMBRES_MODULO = { "0": "Roles", "0-1": "Campañas", "1": "Usuarios", "2": "Nuevo cobro", "3": "Seguimientos", "8": "Revisión de correo", "9": "Mis plantillas", "4": "Dashboard", "5": "Monitor", "6": "Avisos", "7": "Ajustes" };
             onSnapshot(collection(db, "Roles"), s => {
                 const sel = document.getElementById("u-rol"); const tb = document.getElementById("l-roles"); const opts = []; const filas = []; window.adminData.roles = {};
                 s.forEach(d => {
@@ -4074,7 +4105,7 @@
             lista = lista.filter(r => r.id !== window.userId && r.nombre !== window.userName);
             if (tomar) lista.push({ id: window.userId || "", nombre: window.userName, desde: new Date().toISOString() });
             try { await setDoc(doc(db, "Configuracion", "Turno"), { fecha: hoy, revisores: lista, actualizado_por: window.userName, actualizado: new Date().toISOString() }); mostrarToast(tomar ? "Tomaste el turno de hoy. Recibirás las alertas de cobros sin respuesta." : "Dejaste el turno de hoy.", "success"); }
-            catch (e) { console.error(e); mostrarToast("No se pudo actualizar el turno. Pide al administrador que active la Bandeja de revisión en tu rol.", "error"); }
+            catch (e) { console.error(e); mostrarToast("No se pudo actualizar el turno. Pide al administrador que active “Revisión de correo” en tu rol.", "error"); }
         };
         window.abrirVisorRevision = (id) => { window.visorModoRevision = enTurnoHoy() ? id : null; window.abrirVisor(id); };
         window.copiarTicket = (t) => { if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => mostrarToast(`${t} copiado. Pégalo en el buscador de Outlook.`, "info")).catch(() => {}); };
@@ -4153,7 +4184,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
             const btnTurno = tomado ? `<button class="btn btn-outline btn-sm" onclick="tomarTurno(false)"><i class="fas fa-right-from-bracket"></i> Dejar el turno</button>` : `<button class="btn btn-primary btn-sm" onclick="tomarTurno(true)"><i class="fas fa-hand"></i> Tomar el turno de hoy</button>`;
             aviso.innerHTML = modoManual()
                 ? `<i class="fas fa-inbox"></i><div><b>Revisión manual.</b> Abre la carpeta <b>gestion de cobros</b> de Soporte ST, busca el número de solicitud y registra aquí lo que contestó el cliente. ${quien}</div><div style="margin-left:auto; flex:none;">${btnTurno}</div>`
-                : `<i class="fas fa-robot"></i><div><b>La lectura automática está encendida.</b> Las respuestas se registran solas. Usa esta bandeja para lo que no llegó, como clientes que usaron "Responder" en lugar de "Responder a todos". ${quien}</div><div style="margin-left:auto; flex:none;">${btnTurno}</div>`;
+                : `<i class="fas fa-robot"></i><div><b>La lectura automática está encendida.</b> Las respuestas se registran solas. Usa esta pantalla para lo que no llegó, como clientes que usaron "Responder" en lugar de "Responder a todos". ${quien}</div><div style="margin-left:auto; flex:none;">${btnTurno}</div>`;
             document.getElementById("rev-kpi-tarde-lbl").innerText = `Más de ${sla} h sin respuesta`;
 
             const canal = document.getElementById("rev-canal").value; const ag = document.getElementById("rev-agente").value;
