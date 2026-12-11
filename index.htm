@@ -2240,7 +2240,7 @@
             const ahora = new Date();
             const hist = [...(d.historial_respuestas || []), { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA${origen ? ` ${origen}` : ""}: el cliente decidió no pagar.\nMotivo: ${motivo}`, enviado_por_correo: false }];
             try {
-                await updateDoc(doc(db, "Cobros", d.id), { estatus: "CANCELADO", motivo_cancelacion: motivo, cancelado_en: ahora, cancelado_por: window.userName, historial_respuestas: hist, ultima_actividad: ahora, actualizado_por: window.userName, fecha_actualizacion: ahora });
+                await updateDoc(doc(db, "Cobros", d.id), { estatus: "CANCELADO", alerta_sla_creada: true, motivo_cancelacion: motivo, cancelado_en: ahora, cancelado_por: window.userName, historial_respuestas: hist, ultima_actividad: ahora, actualizado_por: window.userName, fecha_actualizacion: ahora });
                 mostrarToast("Marcada como cancelada por el cliente.", "success"); if (window.currentTicketEditing === d.ticket) limpiarGestorCobro();
             } catch (e) { console.error(e); mostrarToast("No se pudo cancelar. Intenta de nuevo.", "error"); }
         }
@@ -2853,7 +2853,7 @@
                 if (esEnvio && descuento) datos.historial_respuestas.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `🏷️ Descuento de Q ${fmtQ(descuento.monto)}${descuento.tipo === "PORCENTAJE" ? ` (${descuento.valor}%)` : ""} sobre Q ${fmtQ(subtotal)}. Total a pagar: Q ${fmtQ(total)}.\nMotivo: ${descuento.motivo}`, enviado_por_correo: false });
                 if (metodo === "WhatsApp") datos.motivo_whatsapp = motivoWa.trim();
                 if (metodo === "Pausa") datos.motivo_pausa = motivoPausa.trim();
-                if (metodo === "Cancelar") { datos.motivo_cancelacion = motivoCancelacion; datos.cancelado_en = ahora; datos.cancelado_por = window.userName; datos.historial_respuestas.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA: el cliente decidió no pagar.\nMotivo: ${motivoCancelacion}`, enviado_por_correo: false }); }
+                if (metodo === "Cancelar") { datos.alerta_sla_creada = true; datos.motivo_cancelacion = motivoCancelacion; datos.cancelado_en = ahora; datos.cancelado_por = window.userName; datos.historial_respuestas.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA: el cliente decidió no pagar.\nMotivo: ${motivoCancelacion}`, enviado_por_correo: false }); }
                 if (metodo === "Anular") { datos.motivo_anulacion = motivoAnulacion.trim(); datos.historial_respuestas.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `🚫 SOLICITUD ANULADA DESDE LA PANTALLA DE GESTIÓN.\nMotivo: ${motivoAnulacion.trim()}`, enviado_por_correo: false }); }
 
                 await setDoc(doc(db, "Cobros", ticketId), datos, { merge: true });
@@ -3096,7 +3096,7 @@
                 const r = await window.pedirCierreNegativo(nE === "ANULADO" ? "Anular" : "Cancelar", etiquetaSol(d)); if (!r) return;
                 const ahora = new Date();
                 if (r.accion === "Anular") { act.estatus = "ANULADO"; act.motivo_anulacion = r.motivo; hE.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `🚫 ANULADA (error interno). \nMotivo: ${r.motivo}`, enviado_por_correo: false }); }
-                else { act.estatus = "CANCELADO"; act.motivo_cancelacion = r.motivo; act.cancelado_en = ahora; act.cancelado_por = window.userName; hE.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA: el cliente decidió no pagar.\nMotivo: ${r.motivo}`, enviado_por_correo: false }); }
+                else { act.estatus = "CANCELADO"; act.alerta_sla_creada = true; act.motivo_cancelacion = r.motivo; act.cancelado_en = ahora; act.cancelado_por = window.userName; hE.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA: el cliente decidió no pagar.\nMotivo: ${r.motivo}`, enviado_por_correo: false }); }
             }
             try {
                 if (hE.length > 0) act.historial_respuestas = [...(d.historial_respuestas || []), ...hE];
