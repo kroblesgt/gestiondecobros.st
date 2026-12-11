@@ -305,6 +305,16 @@
         .pasos.error i.on { background: var(--rojo); }
         .etapa-txt { display: block; font-size: 12px; color: var(--texto-2); margin-top: 3px; line-height: 1.35; }
         #pills-alertas .f-pill[hidden] { display: none; }
+        .bloque-envio .envio-estado { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+        .bloque-envio .envio-estado.ok { color: var(--verde); }
+        .bloque-envio .envio-estado.mal { color: var(--rojo); }
+        .chip-llamar, .chip-llamada { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12px; border-radius: 10px; padding: 1px 8px; width: max-content; max-width: 100%; }
+        .chip-llamar { background: var(--rojo-suave); color: var(--rojo); font-weight: 600; }
+        .chip-llamada { background: var(--linea); color: var(--texto-2); }
+        .btn-rev.llamar { border-color: var(--linea-fuerte); }
+        .ll-prev { list-style: none; margin: 0 0 12px; padding: 8px 12px; background: var(--fondo, #F4F6F9); border-radius: var(--radio); font-size: 13px; color: var(--texto-2); }
+        .opcion-motivo small { font-weight: 400; }
+        .modal-motivo [hidden] { display: none !important; }
         .status-cancelado { background: #F6E9EC; color: #8A4F5C; }
         .motivo-alterno { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--linea-fuerte); border-radius: var(--radio); font-size: 13px; color: var(--texto-2); }
         .bandeja-pausadas { background: #FFF8E8; border: 1px solid #EED9A8; border-radius: var(--radio); padding: 14px 16px; margin-bottom: 16px; }
@@ -563,6 +573,8 @@
         .tabla-rev tr.row-card td:first-child { box-shadow: inset 4px 0 0 var(--borde, var(--linea)); padding-left: 18px; }
         .tabla-rev th:last-child, .tabla-rev td:last-child { position: sticky; right: 0; background: var(--superficie); box-shadow: -10px 0 10px -10px rgba(15,42,68,.25); text-align: right; white-space: nowrap; }
         .tabla-rev th:last-child { background: var(--superficie-2); }
+        .tabla-rev td:last-child { white-space: normal; min-width: 330px; max-width: 400px; }
+        .tabla-rev td:last-child .btn-rev { margin: 2px 0; }
         .ticket-copiar { cursor: pointer; border: 0; font: inherit; }
         .ticket.sin-orden { background: var(--superficie-2); color: var(--texto-3); border: 1px dashed var(--linea-fuerte); }
         .ticket.sin-orden::before, .ticket.sin-orden::after { display: none; }
@@ -1128,6 +1140,7 @@
                     <div class="filter-pills" role="tablist" aria-label="Etapa">
                         <button class="f-pill rev-pill active" data-etapa="ENVIADO" onclick="filtrarBandeja('ENVIADO', this)">Esperando respuesta <span class="badge" id="rev-n-enviado">0</span></button>
                         <button class="f-pill rev-pill" data-etapa="RECIBIDO" onclick="filtrarBandeja('RECIBIDO', this)">Respondieron, sin comprobante <span class="badge" id="rev-n-recibido">0</span></button>
+                        <button class="f-pill rev-pill rev-pill-llamar" data-etapa="LLAMAR" onclick="filtrarBandeja('LLAMAR', this)" title="Sin comprobante: primera llamada, otro intento o fecha prometida vencida"><i class="fas fa-phone"></i> Por llamar <span class="badge" id="rev-n-llamar">0</span></button>
                         <button class="f-pill rev-pill" data-etapa="COMPROBANTE RECIBIDO" onclick="filtrarBandeja('COMPROBANTE RECIBIDO', this)">Con comprobante <span class="badge" id="rev-n-comp">0</span></button>
                         <button class="f-pill rev-pill rev-pill-ok" data-etapa="COMPLETADO" onclick="filtrarBandeja('COMPLETADO', this)" title="Completadas con orden de servicio en los últimos 30 días">Ya ingresados <span class="badge" id="rev-n-ok">0</span></button>
                     </div>
@@ -1387,6 +1400,14 @@
                                     <div class="input-group"><label for="conf-sla">Horas para marcar como atrasada <span class="req">*</span></label><input type="number" id="conf-sla" min="1" class="num" placeholder="24"><p class="ayuda">Horas sin actividad (envío, respuesta, cambio de estatus o nota) en una solicitud abierta.</p></div>
                                     <div class="input-group"><label for="conf-precio-diag">Precio del diagnóstico (Q)</label><input type="number" id="conf-precio-diag" min="0" step="0.01" class="num" placeholder="175.00"><p class="ayuda">Se llena solo al elegir el servicio "Diagnóstico".</p></div>
                                     <div class="input-group"><label for="conf-sesion-min">Cerrar sesión por inactividad</label><select id="conf-sesion-min"><option value="0">Nunca</option><option value="15">A los 15 minutos</option><option value="30">A los 30 minutos</option><option value="60">A la hora</option><option value="120">A las 2 horas</option></select><p class="ayuda">Protege la sesión si alguien deja la computadora abierta.</p></div>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <h3 class="card-titulo">Seguimiento de cobros enviados</h3>
+                                <div class="switch"><div><b>El seguimiento lo lleva el monitor de turno</b><small>Después de enviar un cobro, el asesor solo consulta y anota. Cambiar estatus, cancelar, anular, corregir y reenviar queda para el monitor de turno y los líderes.</small></div><label class="toggle"><input type="checkbox" id="conf-seg-monitor"><span></span></label></div>
+                                <div class="form-grid" style="margin-top:14px;">
+                                    <div class="input-group"><label for="conf-llamada-horas">Primera llamada a las (horas sin comprobante)</label><input type="number" id="conf-llamada-horas" min="1" max="72" class="num" placeholder="4"></div>
+                                    <div class="input-group"><label for="conf-llamada-intentos">Intentos de llamada antes de cancelar</label><input type="number" id="conf-llamada-intentos" min="1" max="10" class="num" placeholder="3"></div>
                                 </div>
                             </div>
                             <div class="card">
@@ -1734,7 +1755,7 @@
         const RESUMEN_DEFECTO = { activo: false, hora: "17:00", dias: ["1", "2", "3", "4", "5", "6"], canal: "APP", destinatarios: [], campana: "TODAS", secciones: { dia: true, pendiente: true, problemas: true, fechas: true, agentes: true, calidad: true } };
         const SECCIONES_RESUMEN = [["dia", "Lo de hoy", "Enviados, cobrados, sin cobro y anulados"], ["pendiente", "Dinero pendiente", "Por antigüedad: menos de 24 h, 1 a 3 días, más de 3 días"], ["problemas", "Correos con problema", "No se pudieron enviar o rebotaron"], ["fechas", "Fechas ofrecidas que ya pasaron", "Clientes con fecha prometida y sin cobrar"], ["agentes", "Detalle por agente", "Enviados y cobrados hoy, y pendientes viejos de cada uno"], ["calidad", "Correcciones y reenvíos del día", "Datos corregidos, reenvíos y rebotes"]];
         const CONFIG_DEFECTO = {
-            sla_horas: 24, neonet_habilitado: true, neonet_mensaje_alterno: "", wa_habilitado: true, correo_habilitado: true, precio_diagnostico: 175,
+            sla_horas: 24, seguimiento_monitor: true, primera_llamada_horas: 4, intentos_llamada: 3, neonet_habilitado: true, neonet_mensaje_alterno: "", wa_habilitado: true, correo_habilitado: true, precio_diagnostico: 175,
             aviso_global: { activo: false, tipo: "info", texto: "" }, sesion_minutos: 0, make_limite: 1000,
             modo_respuestas: "MANUAL", revision_turnos: {},
             campos_obligatorios: { correo: false, nit: false, direccion: false, equipo: false, orden: false, fac_nit: true, fac_nombre: true, link: true },
@@ -1749,8 +1770,8 @@
         };
         const MOTIVOS_DEFECTO = {
             pausa: ["Cliente pidió llamar más tarde", "Pendiente de confirmar precio", "Pendiente de datos de facturación"],
-            anulacion: ["Solicitud duplicada", "Monto incorrecto", "Datos incorrectos", "Se creó otra solicitud"],
-            cancelacion: ["Le pareció caro", "Ya no lo necesita", "Lo reparó en otro lado", "Compró equipo nuevo", "No se logró contactar al cliente"],
+            anulacion: ["Solicitud duplicada", "Monto o servicio incorrecto", "Datos del cliente incorrectos", "Cobro enviado por error"],
+            cancelacion: ["Ya no requiere el servicio", "Le pareció caro", "Lo reparó en otro lugar o por su cuenta", "Compró equipo nuevo", "No está de acuerdo con la fecha de visita", "No se logró contactar al cliente"],
             whatsapp: ["Cliente no tiene correo", "Cliente pidió WhatsApp", "Correo rebotado"],
             cierre: ["Trasladado al área de presupuestos", "Trasladado a otra área", "Atendido por garantía"]
         };
@@ -2335,6 +2356,90 @@
             hist.push({ tipo: "agente", fecha: new Date().toISOString(), agente: quien, mensaje: `🧾 Completada con ${r.orden.includes(",") ? "órdenes de servicio" : "orden de servicio"} ${r.orden}.`, enviado_por_correo: false });
         };
         // ---- Corregir correo y reenviar la MISMA solicitud (sin abrir otro seguimiento) ----
+        // ---- Envío al cliente: constancia de cuándo, a dónde y quién envió (para confirmarle al cliente) ----
+        const fechaHora = (f) => f ? `${f.toLocaleDateString()} a las ${f.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "";
+        function constanciaEnvio(d, lectura) {
+            const canal = d.canal_envio || d.metodoEnvio || "";
+            const env = toDate(d.enviado_en) || toDate(d.correo_enviado_en) || (["Correo", "WhatsApp"].includes(canal) && d.estatus !== "PAUSADO" ? d.fechaFormateada : null);
+            if (!env || !["Correo", "WhatsApp"].includes(canal)) return `<div class="bloque bloque-envio"><h4>Envío al cliente</h4><p class="muted" style="margin:0; font-size:13px;"><i class="fas fa-circle-info"></i> Esta solicitud no se ha enviado al cliente${d.estatus === "PAUSADO" ? " (está pausada)" : ""}.</p></div>`;
+            const reenvios = (d.historial_respuestas || []).filter(h => String(h.mensaje || "").startsWith("✉️ Solicitud reenviada")).map(h => { const m = String(h.mensaje).match(/a ([^\s(]+@[^\s(.]+\.[^\s(]+?)\.?(?:\s|$|\()/); return { f: toDate(h.fecha), a: m ? m[1] : "", por: h.agente }; });
+            const primerCorreo = canal === "Correo" ? (String((d.historial_respuestas || []).map(h => String(h.mensaje || "")).find(m => m.startsWith("✉️ Solicitud reenviada")) || "").match(/\(antes: ([^)]+)\)/)?.[1] || d.cliente?.correo || "") : "";
+            const reb = fueRebote(d), err = motorDe(d.estatus) === "ERROR";
+            const estado = reb ? `<span class="envio-estado mal"><i class="fas fa-triangle-exclamation"></i> Rebotó: lo marcó ${esc(d.rebote?.por || "")}${d.rebote?.fecha ? `, ${esc(fechaHora(new Date(d.rebote.fecha)))}` : ""}</span>`
+                : err ? `<span class="envio-estado mal"><i class="fas fa-triangle-exclamation"></i> No se pudo enviar</span>`
+                : `<span class="envio-estado ok"><i class="fas fa-circle-check"></i> Enviado, sin rebote registrado</span>`;
+            const filas = [
+                dato("Canal", canal === "WhatsApp" ? '<i class="fab fa-whatsapp" style="color:#178a43;"></i> WhatsApp' : '<i class="fas fa-envelope" style="color:var(--azul);"></i> Correo desde Soporte ST'),
+                dato(err && !reb ? "Se intentó enviar" : "Enviado", `${esc(fechaHora(env))}<small class="muted" style="display:block;">por ${esc(d.enviado_por || creadorDe(d) || "—")}</small>`),
+                canal === "Correo" ? dato("A", esc(primerCorreo || "—")) : dato("Al teléfono", esc(d.cliente?.tel || "—")),
+                ...reenvios.map((r, i) => dato(reenvios.length > 1 ? `Reenvío ${i + 1}` : "Reenviado", `${esc(fechaHora(r.f))}${r.a ? ` a ${esc(r.a)}` : ""}<small class="muted" style="display:block;">por ${esc(r.por || "—")}</small>`))
+            ].join("");
+            const ayuda = lectura && canal === "Correo" ? `<p class="ayuda" style="margin:8px 0 0;">Si el cliente no lo encuentra, pídale revisar correo no deseado o Promociones. Si el correo está mal, anótelo y avise al monitor para corregir y reenviar.</p>` : "";
+            return `<div class="bloque bloque-envio"><h4>Envío al cliente</h4>${estado}${filas}${ayuda}</div>`;
+        }
+
+        // ---- Llamada de seguimiento (monitor de turno): va a pagar, no contestó o ya no quiere ----
+        const RESULTADOS_LLAMADA = { PAGARA: "Va a pagar", NO_CONTESTO: "No contestó", DESISTIO: "Ya no quiere el servicio", OTRO: "Otro" };
+        const llamadasDe = (d) => Array.isArray(d.llamadas_seguimiento) ? d.llamadas_seguimiento : [];
+        const intentosSinRespuesta = (d) => { let n = 0; for (const l of [...llamadasDe(d)].reverse()) { if (l.resultado === "NO_CONTESTO") n++; else break; } return n; };
+        const compromisoDe = (d) => { const c = d.compromiso_pago; return c?.fecha && abierta(d) ? c : null; };
+        function resumenLlamadas(d) {
+            const ll = llamadasDe(d); if (!ll.length && !compromisoDe(d)) return "";
+            const c = compromisoDe(d), n = intentosSinRespuesta(d), hoy = hoyISOlocal();
+            const partes = [];
+            if (c) partes.push(c.fecha < hoy ? `Prometió pagar el ${fechaCorta(c.fecha)}: ya venció` : `Pagará el ${fechaCorta(c.fecha)}`);
+            if (n) partes.push(`${n} ${n === 1 ? "llamada" : "llamadas"} sin respuesta`);
+            if (!partes.length && ll.length) partes.push(`${ll.length} ${ll.length === 1 ? "llamada registrada" : "llamadas registradas"}`);
+            return partes.join(" · ");
+        }
+        // ¿Le toca llamada al cliente? Primera a las N horas del envío; otra al día siguiente de un intento sin respuesta; o si venció lo prometido.
+        function tocaLlamar(d) {
+            if (motorDe(d.estatus) !== "ESPERA" || d.estatus === "COMPROBANTE RECIBIDO") return "";
+            const cfg = window.configSistema || {}; const hoy = hoyISOlocal();
+            const c = compromisoDe(d); if (c) return c.fecha < hoy ? "Venció la fecha prometida" : "";
+            const ll = llamadasDe(d), ult = ll.at(-1), env = enviadoEn(d);
+            if (!ll.length) return env && (Date.now() - env) / 36e5 >= (cfg.primera_llamada_horas || 4) ? "Primera llamada" : "";
+            if (ult.resultado === "NO_CONTESTO" && intentosSinRespuesta(d) < (cfg.intentos_llamada || 3) && (Date.now() - new Date(ult.fecha)) / 36e5 >= 20) return `Intento ${intentosSinRespuesta(d) + 1}`;
+            return "";
+        }
+        window.registrarLlamada = async (id) => {
+            const d = window.allDashboardData.find(x => x.id === id); if (!d) return;
+            const max = window.configSistema?.intentos_llamada || 3, nSin = intentosSinRespuesta(d);
+            const tel = String(d.cliente?.tel || ""); const telLink = tel.replace(/[^\d+]/g, "").slice(0, 15);
+            const r = await new Promise((resolve) => {
+                const prev = llamadasDe(d).slice(-4).map(l => `<li>${esc(fechaHora(new Date(l.fecha)))} · ${esc(RESULTADOS_LLAMADA[l.resultado] || l.resultado)}${l.compromiso ? ` (${esc(fechaCorta(l.compromiso))})` : ""} · ${esc(l.por || "")}</li>`).join("");
+                const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="ll-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="ll-titulo">Llamada de seguimiento</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p style="margin:0 0 4px;"><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` · Orden ${esc(ordenDe(d))}` : ""} · Q ${fmtQ(d.total)}</p><p class="muted" style="margin:0 0 12px; font-size:13px;">${telLink ? `<a href="tel:${esc(telLink)}"><i class="fas fa-phone"></i> ${esc(tel)}</a>` : esc(tel || "Sin teléfono")}${resumenLlamadas(d) ? ` · ${esc(resumenLlamadas(d))}` : ""}</p>${prev ? `<ul class="ll-prev">${prev}</ul>` : ""}<div class="opciones-motivo"><label class="opcion-motivo"><input type="radio" name="ll-res" value="PAGARA"> <span><b>Va a pagar</b></span></label><label class="opcion-motivo"><input type="radio" name="ll-res" value="NO_CONTESTO"> <span><b>No contestó</b> <small class="muted">intento ${nSin + 1} de ${max}</small></span></label><label class="opcion-motivo"><input type="radio" name="ll-res" value="DESISTIO"> <span><b>Ya no quiere el servicio</b> <small class="muted">se cancela con su motivo</small></span></label><label class="opcion-motivo"><input type="radio" name="ll-res" value="OTRO"> <span><b>Otro</b> <small class="muted">dudas, pidió reenvío, etc.</small></span></label></div><div class="input-group" id="ll-grupo-fecha" hidden style="margin-top:12px;"><label for="ll-fecha">¿Para qué fecha se compromete a pagar? <span class="req">*</span></label><input type="date" id="ll-fecha" min="${hoyISOlocal()}"></div><label class="confirmar" id="ll-grupo-cancelar" hidden style="margin:12px 0 0;"><input type="checkbox" id="ll-cancelar" checked> <span>Es el intento ${nSin + 1} sin respuesta: cancelar con el motivo "No se logró contactar al cliente".</span></label><div class="input-group" style="margin-top:12px;"><label for="ll-nota">Nota <span id="ll-nota-req" class="req" hidden>*</span></label><textarea id="ll-nota" rows="2" maxlength="400" placeholder="Ej. Dejé mensaje de voz / Dice que paga por transferencia"></textarea></div></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Volver</button><button class="btn btn-primary" data-r="1"><i class="fas fa-check"></i> Guardar llamada</button></div></div>`);
+                const fin = (v) => { cerrar(); resolve(v); };
+                ov.addEventListener("cerrar", () => fin(null));
+                ov.addEventListener("change", (e) => { if (e.target.name !== "ll-res") return; const v = e.target.value; ov.querySelector("#ll-grupo-fecha").hidden = v !== "PAGARA"; ov.querySelector("#ll-grupo-cancelar").hidden = !(v === "NO_CONTESTO" && nSin + 1 >= max); ov.querySelector("#ll-nota-req").hidden = v !== "OTRO"; if (v === "PAGARA") ov.querySelector("#ll-fecha").focus(); });
+                ov.addEventListener("click", (e) => {
+                    const b = e.target.closest("[data-r]"); if (e.target === ov || (b && b.dataset.r === "0")) return fin(null); if (!b) return;
+                    const res = ov.querySelector('input[name="ll-res"]:checked')?.value; if (!res) return mostrarToast("Elige qué pasó en la llamada.", "warning");
+                    const fecha = ov.querySelector("#ll-fecha").value, nota = ov.querySelector("#ll-nota").value.trim();
+                    if (res === "PAGARA" && (!fecha || fecha < hoyISOlocal())) { ov.querySelector("#ll-fecha").focus(); return mostrarToast("Indica la fecha en que el cliente se compromete a pagar (hoy o después).", "warning"); }
+                    if (res === "OTRO" && !nota) { ov.querySelector("#ll-nota").focus(); return mostrarToast("Escribe en la nota qué pasó en la llamada.", "warning"); }
+                    fin({ res, fecha, nota, cancelar: res === "NO_CONTESTO" && nSin + 1 >= max && ov.querySelector("#ll-cancelar").checked });
+                });
+            });
+            if (!r) return;
+            let motivoCancelar = r.cancelar ? "No se logró contactar al cliente" : "";
+            if (r.res === "DESISTIO") { const c = await window.pedirCierreNegativo("Cancelar", etiquetaSol(d)); if (!c) return; if (c.accion === "Anular") return mostrarToast("Para anular, cambia el estatus desde el visor.", "info"); motivoCancelar = c.motivo; }
+            const ahora = new Date(); const registro = { fecha: ahora.toISOString(), por: window.userName, resultado: r.res, ...(r.res === "PAGARA" ? { compromiso: r.fecha } : {}), ...(r.nota ? { nota: r.nota } : {}) };
+            const texto = r.res === "PAGARA" ? `📞 Llamada de seguimiento: el cliente se compromete a pagar el ${fechaCorta(r.fecha)}.` : r.res === "NO_CONTESTO" ? `📞 Llamada de seguimiento: no contestó (intento ${intentosSinRespuesta(d) + 1}).` : r.res === "DESISTIO" ? "📞 Llamada de seguimiento: el cliente ya no quiere el servicio." : "📞 Llamada de seguimiento.";
+            const hist = [...(d.historial_respuestas || []), { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: texto + (r.nota ? `\n${r.nota}` : ""), enviado_por_correo: false, revision: "NOTA" }];
+            const act = { llamadas_seguimiento: [...llamadasDe(d), registro], historial_respuestas: hist, ultima_actividad: ahora, alerta_sla_creada: false, actualizado_por: window.userName, fecha_actualizacion: ahora };
+            if (r.res === "PAGARA") act.compromiso_pago = { fecha: r.fecha, registrado_por: window.userName, registrado_en: ahora.toISOString() };
+            if (motivoCancelar) {
+                act.estatus = "CANCELADO"; act.alerta_sla_creada = true; act.motivo_cancelacion = motivoCancelar; act.cancelado_en = ahora; act.cancelado_por = window.userName;
+                act.historial_respuestas = [...hist, { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA: el cliente decidió no pagar.\nMotivo: ${motivoCancelar}`, enviado_por_correo: false }];
+            }
+            try {
+                await updateDoc(doc(db, "Cobros", id), act);
+                if (d.agente && d.agente !== window.userName) window.crearNotificacionSistema(d.ticket, d.campaña, d.agente, "NUEVA_RESPUESTA", `${window.userName} llamó al cliente de ${etiquetaSol(d)}: ${motivoCancelar ? "cancelada (" + motivoCancelar + ")" : RESULTADOS_LLAMADA[r.res].toLowerCase()}${r.res === "PAGARA" ? " el " + fechaCorta(r.fecha) : ""}.`);
+                mostrarToast(motivoCancelar ? "Llamada registrada y solicitud cancelada." : "Llamada registrada.", "success");
+            } catch (e) { console.error(e); mostrarToast("No se pudo registrar la llamada. Intenta de nuevo.", "error"); }
+        };
+
         // ---- Correos mal escritos: sugerir la corrección antes de enviar (gmial.com, .con, espacios…) ----
         const DOMINIOS_COMUNES = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "hotmail.es", "outlook.es", "yahoo.es", "msn.com", "me.com", "mac.com", "mail.com", "ymail.com", "gmx.com", "aol.com", "yahoo.com.mx", "hotmail.com.mx", "live.com.mx", "outlook.com.mx", "protonmail.com", "proton.me"];
         const PROVEEDORES = ["gmail", "hotmail", "outlook", "yahoo", "icloud", "live", "msn"];
@@ -2913,6 +3018,10 @@
         };
 
         // ¿La solicitud es del usuario actual? CORREGIDO: comparación exacta (antes usaba includes()).
+        // Quién gestiona una solicitud ya enviada: con la regla del monitor, solo el monitor de turno y los líderes.
+        const reglaMonitor = () => window.configSistema?.seguimiento_monitor !== false;
+        const monitorHoy = () => tieneBandeja() && enTurnoHoy();
+        const puedeGestionar = (d) => esLiderOAdmin() || monitorHoy() || (esMiSolicitud(d) && (!reglaMonitor() || d.estatus === "PAUSADO" || (d.estatus === "CANCELADO" && !d.enviado_en && !d.correo_enviado_en)));
         const esMiSolicitud = (d) => {
             const ag = (d.agente || "").toLowerCase().trim();
             return ag !== "" && (ag === (window.userName || "").toLowerCase().trim() || ag === (window.userId || "").toLowerCase().trim());
@@ -2963,13 +3072,15 @@
             // ---- Composer o modo lectura ----
             // Modo revisión (desde la Bandeja): notas internas y estatus, sin enviar correos al cliente.
             const modoRev = window.visorModoRevision === id && tieneBandeja() && enTurnoHoy();
-            const esLectura = !modoRev && !esMiSolicitud(d) && !esLiderOAdmin();
+            const esLectura = !modoRev && !puedeGestionar(d);
             const rr = window.configCatalogos?.respuestas_rapidas || [];
             const selRR = rr.length ? `<select onchange="insertarRespuestaRapida(${js(id)}, this)" aria-label="Insertar respuesta rápida"><option value="">⚡ Respuesta rápida…</option>${rr.map((r, i) => `<option value="${i}">${esc(r.titulo)}</option>`).join("")}</select>` : "<span></span>";
             const puedeCorreo = correoHabilitado() && !!d.cliente?.correo;
             const motivoSinCorreo = !correoHabilitado() ? "El envío por correo está pausado por el administrador" : (!d.cliente?.correo ? "La solicitud no tiene correo del cliente" : "");
             const composer = modoRev
                 ? `<div class="composer composer-rev"><div class="rev-banda"><i class="fas fa-inbox"></i> Modo revisión: lo que escribas queda como <b>nota interna</b>; no se envía al cliente.</div><textarea id="chat-input-${esc(id)}" rows="3" placeholder="Ej. El cliente respondió que paga mañana por transferencia"></textarea><div class="composer-pie">${selRR}<button class="btn btn-primary btn-sm btn-chat" onclick="enviarMensajeChat(${js(id)}, 'interna')"><i class="fas fa-lock"></i> Guardar nota interna</button></div></div>`
+                : esLectura && reglaMonitor()
+                ? `<div class="composer"><div class="lectura"><div><b><i class="fas fa-eye"></i> Solo consulta</b><br><span style="font-size:13px;">El seguimiento lo lleva el monitor de turno${revisoresHoy().length ? ` (${esc(revisoresHoy().join(", "))})` : ""}. Puedes dejar una nota interna, por ejemplo si el cliente llamó.</span></div></div><textarea id="chat-input-${esc(id)}" rows="2" placeholder="Ej. El cliente llamó: dice que no recibió el correo. Se verificó el envío."></textarea><div class="composer-pie"><span></span><button class="btn btn-primary btn-sm btn-chat" onclick="enviarMensajeChat(${js(id)}, 'interna')" title="Solo la ve el equipo"><i class="fas fa-lock"></i> Guardar nota</button></div></div>`
                 : esLectura
                 ? `<div class="composer"><div class="lectura"><div><b><i class="fas fa-eye"></i> Solo lectura</b><br><span style="font-size:13px;">Asignada a ${esc(d.agente || "nadie")}.</span></div><button class="btn btn-warning btn-sm" onclick="tomarSeguimiento(${js(id)})"><i class="fas fa-hand"></i> Tomar seguimiento</button></div></div>`
                 : modoManual()
@@ -2992,6 +3103,8 @@
                 ? `<div class="bloque"><h4>Asignación</h4>${dato("Ingresó", esc(creadorDe(d)))}${dato("La tiene", esc(d.agente || "Sin asignar"))}${dato("Campaña", esc(d.campaña || "—"))}</div>`
                 : `<div class="asignacion"><div class="input-group"><label for="v-nuevo-estatus">Estatus</label><select id="v-nuevo-estatus">${opcionesEstatus}</select></div><div class="input-group"><label${esLiderOAdmin() ? ' for="v-nuevo-agente"' : ""}>La tiene</label>${selectorAgenteHTML}<small class="muted ingreso">Ingresó: ${esc(creadorDe(d))}</small></div><button class="btn btn-primary" onclick="guardarEstatus(${js(id)})"><i class="fas fa-check"></i> Aplicar cambios</button></div>`;
 
+            const bloqueEnvio = constanciaEnvio(d, esLectura);
+            const bloqueLlamada = (modoRev || !esLectura) && ["ESPERA", "ERROR"].includes(motorDe(d.estatus)) && d.estatus !== "COMPROBANTE RECIBIDO" ? `<div class="bloque bloque-llamada"><button class="btn btn-outline btn-sm" onclick="registrarLlamada(${js(id)})"><i class="fas fa-phone"></i> Registrar llamada de seguimiento</button>${resumenLlamadas(d) ? `<p class="ayuda" style="margin-top:6px;">${esc(resumenLlamadas(d))}</p>` : ""}</div>` : "";
             const c = d.cliente || {};
             const tel = String(c.tel || "").replace(/[^\d+]/g, "");
             const temp = d.prioridad?.temperamento || "Normal"; const tempIco = { Normal: "🟢", Acelerado: "🟡", Molesto: "🔴", Escalado: "⚫" }[temp] || "";
@@ -3034,7 +3147,7 @@
                     : `<button class="btn-rev" onclick="registrarRespuesta(${js(id)}, 'RESPONDIO')"><i class="fas fa-reply"></i> Respondió</button><button class="btn-rev comp" onclick="registrarRespuesta(${js(id)}, 'COMPROBANTE')"><i class="fas fa-file-invoice-dollar"></i> Envió comprobante</button>`;
                 bloqueRegistro = `<div class="registro-cliente"><p><b>¿El cliente contestó en Soporte ST?</b> Regístralo aquí; queda en el historial.</p><div class="acciones">${bR}</div></div>`;
             }
-            document.getElementById("v-cuerpo").innerHTML = `<div class="visor-chat"><div class="chat-area">${chatHTML}</div>${composer}</div><div class="visor-lateral">${bloqueRegistro}${asignacion}${d.estatus !== "ANULADO" ? `<div class="bloque bloque-outlook"><button class="btn btn-outline btn-sm" onclick="respuestaOutlook(${js(id)}, ${esLectura ? "false" : "true"})"><i class="fas fa-file-lines"></i> Respuesta para Outlook</button><p class="ayuda" style="margin-top:6px;">Elige una plantilla y cópiala lista para pegar en Outlook.</p></div>` : ""}${bloqueCliente}${bloqueServicios}${bloquePago}</div>`;
+            document.getElementById("v-cuerpo").innerHTML = `<div class="visor-chat"><div class="chat-area">${chatHTML}</div>${composer}</div><div class="visor-lateral">${bloqueRegistro}${asignacion}${bloqueLlamada}${bloqueEnvio}${d.estatus !== "ANULADO" ? `<div class="bloque bloque-outlook"><button class="btn btn-outline btn-sm" onclick="respuestaOutlook(${js(id)}, ${esLectura ? "false" : "true"})"><i class="fas fa-file-lines"></i> Respuesta para Outlook</button><p class="ayuda" style="margin-top:6px;">Elige una plantilla y cópiala lista para pegar en Outlook.</p></div>` : ""}${bloqueCliente}${bloqueServicios}${bloquePago}</div>`;
             const modal = document.getElementById("modal-visor");
             if (modal.style.display !== "flex") { modal.style.display = "flex"; document.body.style.overflow = "hidden"; }
             const cb = document.querySelector("#v-cuerpo .chat-area"); if (cb && scrollAlFinal) cb.scrollTop = cb.scrollHeight;
@@ -3255,6 +3368,9 @@
             await guardarGeneral({
                 sla_horas: sla, precio_diagnostico: Math.round(precio * 100) / 100,
                 sesion_minutos: parseInt(document.getElementById("conf-sesion-min").value, 10) || 0,
+                seguimiento_monitor: document.getElementById("conf-seg-monitor").checked,
+                primera_llamada_horas: Math.min(72, Math.max(1, parseInt(document.getElementById("conf-llamada-horas").value, 10) || 4)),
+                intentos_llamada: Math.min(10, Math.max(1, parseInt(document.getElementById("conf-llamada-intentos").value, 10) || 3)),
                 campos_obligatorios: { correo: document.getElementById("conf-req-correo").checked, nit: document.getElementById("conf-req-nit").checked, direccion: document.getElementById("conf-req-dir").checked, equipo: document.getElementById("conf-req-equipo").checked, orden: document.getElementById("conf-req-orden").checked, fac_nit: document.getElementById("conf-req-fac-nit").checked, fac_nombre: document.getElementById("conf-req-fac-nombre").checked, link: document.getElementById("conf-req-link").checked }
             }, "Reglas guardadas.", "aj-reglas");
         };
@@ -3598,7 +3714,7 @@
             if (d.estatus === "COMPROBANTE RECIBIDO" || (d.estatus !== "RECIBIDO" && d.estatus !== "ENVIADO" && d.comprobante_en)) return { clave: "COMPROBANTE", paso: 3, texto: "Con comprobante" + quien(ult("COMPROBANTE"), toDate(d.comprobante_en)) };
             if (d.estatus === "RECIBIDO" || (d.estatus !== "ENVIADO" && d.primera_respuesta_en)) return { clave: "RESPONDIO", paso: 2, texto: "Respondió" + quien(ult("RESPONDIO"), toDate(d.primera_respuesta_en)) };
             if (!fueEnviada(d)) return { clave: "OTRA", paso: 0, texto: "" };
-            const f = enviadoEn(d); return { clave: "ESPERANDO", paso: 1, texto: `Esperando respuesta${f ? ` · enviado ${hace(f)}` : ""}` };
+            const f = enviadoEn(d), ll = resumenLlamadas(d); return { clave: "ESPERANDO", paso: 1, texto: `Esperando respuesta${ll ? ` · ${ll.charAt(0).toLowerCase() + ll.slice(1)}` : f ? ` · enviado ${hace(f)}` : ""}` };
         }
         const pasosHTML = (e) => e.paso ? `<div class="etapa-seg"><span class="pasos${e.clave === "ERROR" ? " error" : e.paso === 4 ? " listo" : ""}" title="Enviado → Respondió → Comprobante → Pago verificado">${[1, 2, 3, 4].map(i => `<i${i <= e.paso ? ' class="on"' : ""}></i>`).join("")}</span><span class="etapa-txt">${esc(e.texto)}</span></div>` : "";
 
@@ -3803,7 +3919,7 @@
                 set("conf-aviso-activo", aviso.activo); set("conf-aviso-tipo", aviso.tipo || "info"); set("conf-aviso-texto", aviso.texto || "");
                 set("conf-correo-estado", cfg.correo_habilitado !== false); set("conf-wa-estado", cfg.wa_habilitado !== false); set("conf-modo-completo", cfg.modo_completo !== false); set("conf-modo-rapido", cfg.modo_rapido !== false); set("conf-make-limite", cfg.make_limite || 1000);
                 // Reglas
-                set("conf-sla", cfg.sla_horas || 24); set("conf-precio-diag", cfg.precio_diagnostico ?? 175); set("conf-sesion-min", String(cfg.sesion_minutos || 0));
+                set("conf-sla", cfg.sla_horas || 24); set("conf-seg-monitor", cfg.seguimiento_monitor !== false); set("conf-llamada-horas", cfg.primera_llamada_horas || 4); set("conf-llamada-intentos", cfg.intentos_llamada || 3); set("conf-precio-diag", cfg.precio_diagnostico ?? 175); set("conf-sesion-min", String(cfg.sesion_minutos || 0));
                 set("conf-req-correo", req.correo); set("conf-req-nit", req.nit); set("conf-req-dir", req.direccion); set("conf-req-equipo", req.equipo); set("conf-req-orden", req.orden); set("conf-req-fac-nit", req.fac_nit); set("conf-req-fac-nombre", req.fac_nombre); set("conf-req-link", req.link);
                 // Pagos
                 set("conf-neonet-estado", cfg.neonet_habilitado === false ? "false" : "true"); set("conf-neonet-msg", cfg.neonet_mensaje_alterno || "");
@@ -4251,9 +4367,10 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
             document.getElementById("rev-kpi-mias").innerText = mias;
 
             const listos = window.etapaBandeja === "COMPLETADO";
-            const filas = base.filter(d => d.estatus === window.etapaBandeja).sort((a, b) => listos ? (finDe(b) || 0) - (finDe(a) || 0) : (enviadoEn(a) || 0) - (enviadoEn(b) || 0));
+            document.getElementById("rev-n-llamar").innerText = base.filter(d => tocaLlamar(d)).length;
+            const filas = base.filter(d => window.etapaBandeja === "LLAMAR" ? !!tocaLlamar(d) : d.estatus === window.etapaBandeja).sort((a, b) => listos ? (finDe(b) || 0) - (finDe(a) || 0) : (enviadoEn(a) || 0) - (enviadoEn(b) || 0));
             document.getElementById("rev-info").innerText = filas.length ? `${filas.length} ${filas.length === 1 ? "solicitud" : "solicitudes"}, ${listos ? "completadas en los últimos 30 días, la más reciente primero" : "la más antigua primero"}` : "";
-            const vacio = { ENVIADO: "No hay cobros esperando respuesta.", RECIBIDO: "No hay clientes pendientes de enviar comprobante.", "COMPROBANTE RECIBIDO": "No hay comprobantes por verificar.", COMPLETADO: "No hay solicitudes ingresadas en los últimos 30 días." }[window.etapaBandeja];
+            const vacio = { LLAMAR: "No hay clientes por llamar ahora.", ENVIADO: "No hay cobros esperando respuesta.", RECIBIDO: "No hay clientes pendientes de enviar comprobante.", "COMPROBANTE RECIBIDO": "No hay comprobantes por verificar.", COMPLETADO: "No hay solicitudes ingresadas en los últimos 30 días." }[window.etapaBandeja];
             tb.innerHTML = filas.length === 0 ? `<tr><td colspan="8" class="vacio"><i class="fas fa-inbox"></i>${vacio}</td></tr>` : filas.map(d => {
                 const h = horas(d); const tarde = !["COMPROBANTE RECIBIDO", "COMPLETADO"].includes(d.estatus) && h > sla;
                 const env = enviadoEn(d); const c = canalDe(d);
@@ -4265,8 +4382,10 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
                 const fin = finDe(d);
                 const botones = d.estatus === "COMPLETADO" ? `<span class="rev-ingresada"><i class="fas fa-circle-check"></i> Ingresada${fin ? ` ${esc(fin.toLocaleDateString())}` : ""}</span>` : !miTurno ? `<span class="muted" style="font-size:12px;">Toma el turno para registrar</span>` : d.estatus === "COMPROBANTE RECIBIDO"
                     ? `<button class="btn-rev fin" onclick="registrarRespuesta(${js(d.id)}, 'COMPLETAR')"><i class="fas fa-circle-check"></i> Pago verificado</button>`
-                    : `<button class="btn-rev" onclick="registrarRespuesta(${js(d.id)}, 'RESPONDIO')"><i class="fas fa-reply"></i> ${d.estatus === "RECIBIDO" ? "Volvió a escribir" : "Respondió"}</button> <button class="btn-rev comp" onclick="registrarRespuesta(${js(d.id)}, 'COMPROBANTE')"><i class="fas fa-file-invoice-dollar"></i> Comprobante</button>`;
-                return `<tr class="row-card" style="--borde:${tarde ? "var(--rojo)" : (d.estatus === "COMPROBANTE RECIBIDO" ? "var(--ambar)" : "var(--azul)")};"><td>${ordenDe(d) ? `<button class="ticket ticket-copiar" title="Copiar la orden para buscarla en Outlook" onclick="copiarTicket(${js(ordenDe(d))})">${esc(ordenDe(d))}</button>` : talon(d)}${d.tipo_cobro === "RAPIDO" ? '<span class="chip-rapido" style="display:flex; width:max-content;"><i class="fas fa-bolt"></i> Pago rápido</span>' : ""}</td><td class="seg-fecha"><span class="espera ${tarde ? "tarde" : ""}">${tarde ? '<i class="fas fa-clock"></i> ' : ""}hace ${esc(duracion(h))}</span><small>${ico} ${esc(env ? env.toLocaleDateString() : "")}</small></td><td class="rev-persona">${esc(creadorDe(d))}</td><td class="rev-persona">${d.agente && d.agente !== creadorDe(d) ? `<b>${esc(d.agente)}</b><small><i class="fas fa-arrow-right-arrow-left"></i> la tomó</small>` : esc(d.agente || "Sin asignar")}</td><td class="seg-cliente"><b>${esc(d.cliente?.contacto || "Sin nombre")}</b><small>${esc(d.cliente?.correo || d.cliente?.tel || "—")}</small></td><td class="num" style="text-align:right; font-weight:600;">Q ${fmtQ(d.total)}</td><td>${ultima}</td><td>${botones} ${ver}</td></tr>`;
+                    : `<button class="btn-rev" onclick="registrarRespuesta(${js(d.id)}, 'RESPONDIO')"><i class="fas fa-reply"></i> ${d.estatus === "RECIBIDO" ? "Volvió a escribir" : "Respondió"}</button> <button class="btn-rev comp" onclick="registrarRespuesta(${js(d.id)}, 'COMPROBANTE')"><i class="fas fa-file-invoice-dollar"></i> Comprobante</button> <button class="btn-rev llamar" onclick="registrarLlamada(${js(d.id)})"><i class="fas fa-phone"></i> Llamé</button>`;
+                const toca = d.estatus !== "COMPLETADO" ? tocaLlamar(d) : ""; const resLl = d.estatus !== "COMPLETADO" ? resumenLlamadas(d) : "";
+                const chipLl = toca ? `<span class="chip-llamar"><i class="fas fa-phone"></i> Toca llamar: ${esc(toca.toLowerCase())}</span>` : resLl ? `<span class="chip-llamada">${esc(resLl)}</span>` : "";
+                return `<tr class="row-card" style="--borde:${tarde ? "var(--rojo)" : (d.estatus === "COMPROBANTE RECIBIDO" ? "var(--ambar)" : "var(--azul)")};"><td>${ordenDe(d) ? `<button class="ticket ticket-copiar" title="Copiar la orden para buscarla en Outlook" onclick="copiarTicket(${js(ordenDe(d))})">${esc(ordenDe(d))}</button>` : talon(d)}${d.tipo_cobro === "RAPIDO" ? '<span class="chip-rapido" style="display:flex; width:max-content;"><i class="fas fa-bolt"></i> Pago rápido</span>' : ""}</td><td class="seg-fecha"><span class="espera ${tarde ? "tarde" : ""}">${tarde ? '<i class="fas fa-clock"></i> ' : ""}hace ${esc(duracion(h))}</span><small>${ico} ${esc(env ? env.toLocaleDateString() : "")}</small></td><td class="rev-persona">${esc(creadorDe(d))}</td><td class="rev-persona">${d.agente && d.agente !== creadorDe(d) ? `<b>${esc(d.agente)}</b><small><i class="fas fa-arrow-right-arrow-left"></i> la tomó</small>` : esc(d.agente || "Sin asignar")}</td><td class="seg-cliente"><b>${esc(d.cliente?.contacto || "Sin nombre")}</b><small>${esc(d.cliente?.correo || d.cliente?.tel || "—")}</small>${chipLl}</td><td class="num" style="text-align:right; font-weight:600; white-space:nowrap;">Q ${fmtQ(d.total)}</td><td>${ultima}</td><td>${botones} ${ver}</td></tr>`;
             }).join("");
         };
 
