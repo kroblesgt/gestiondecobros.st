@@ -444,6 +444,11 @@
         .rv-sub { font-size: 13px; font-weight: 600; color: var(--texto); margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--linea); }
         .rv-sub.primero { margin-top: 0; padding-top: 0; border-top: 0; }
         .rv-cobro li a { white-space: nowrap; font-size: 13px; }
+        .rv-cobro li.rv-link { display: block; }
+        .rv-link-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+        .rv-link-cab label { font-size: 13px; color: var(--texto); }
+        .rv-link input { width: 100%; font-size: 13px; }
+        .rv-link input.cambiado { border-color: var(--ambar, #B7791F); background: color-mix(in srgb, var(--ambar, #B7791F) 7%, transparent); }
         .rv-cobro .rv-total { font-weight: 700; border-bottom-style: solid; }
         .rv-cobro .rv-desc .num { color: var(--ambar, #B45309); }
         @media (max-width: 640px) { .cd-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -2212,7 +2217,7 @@
                 const lineas = cambios.map(x => `• ${x.etiqueta}: ${x.antes || "(vacío)"} → ${x.despues || "(vacío)"}`).join("\n");
                 upd.historial_respuestas = [...(d.historial_respuestas || []), { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `${titulo}\n${lineas}\nMotivo: ${motivo}`, enviado_por_correo: false, ...(window.visorModoRevision === d.id ? { revision: "NOTA" } : {}) }];
                 upd.cambios_cliente = [...(d.cambios_cliente || []), { fecha: ahora.toISOString(), por: window.userName, motivo, cambios: cambios.map(({ campo, antes, despues }) => ({ campo, antes, despues })) }];
-                cambios.forEach(x => { upd[x.campo] = x.despues; if (x.campo === "orden_servicio") upd.ordenes_servicio = normalizarOrdenes(x.despues); });
+                cambios.forEach(x => { if (x.soloRegistro) return; upd[x.campo] = x.despues; if (x.campo === "orden_servicio") upd.ordenes_servicio = normalizarOrdenes(x.despues); });
             }
             await updateDoc(doc(db, "Cobros", d.id), upd);
         };
@@ -2244,23 +2249,38 @@
         };
 
         // Lo que se cobra (solo lectura): se reenvía igual.
+        // Links de pago de la solicitud, uno por fila (con su monto). Si no tiene, una fila vacía.
+        const usaListaLinks = (d) => Array.isArray(d.pago_links) && d.pago_links.length > 0;
+        const linksDe = (d) => usaListaLinks(d) ? d.pago_links.map(x => ({ ...x, link: String(x.link || "").trim() })) : [{ link: String(d.pago_link || "").trim(), monto: d.total, concepto: "" }];
+        // Lo que se cobra: montos de solo lectura; los links se pueden corregir antes de reenviar.
         const resumenCobroHTML = (d) => {
             const servs = (d.servicios || []).map(s => `<li><span>${esc(s.tipo || "Servicio")}${s.detalle ? `<small>${esc(s.detalle)}</small>` : ""}</span><b class="num">Q ${fmtQ(s.precio)}</b></li>`).join("");
             const dsc = Number(d.descuento?.monto) > 0 ? `<li class="rv-desc"><span>Descuento${d.descuento.tipo === "PORCENTAJE" ? ` (${Number(d.descuento.valor) || 0}%)` : ""}</span><b class="num">− Q ${fmtQ(d.descuento.monto)}</b></li>` : "";
             const metodo = { AMBOS: "Link de Pago y transferencia", NEONET: "Solo Link de Pago", TRANSFERENCIA: "Solo transferencia" }[d.pago_metodo] || "";
-            const links = Array.isArray(d.pago_links) && d.pago_links.length ? d.pago_links : (d.pago_link ? [{ link: d.pago_link, monto: d.total }] : []);
-            const filasLinks = d.pago_metodo === "TRANSFERENCIA" ? "" : links.map((x, i) => `<li><span>${links.length > 1 ? `Link ${i + 1}` : "Link de pago"}${x.concepto ? ` · ${esc(x.concepto)}` : ""}${links.length > 1 ? ` · <b class="num">Q ${fmtQ(x.monto)}</b>` : ""}</span>${safeUrl(x.link) ? `<a href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener noreferrer">Abrir para revisar <i class="fas fa-arrow-up-right-from-square" style="font-size:11px;"></i></a>` : '<span class="muted">sin link</span>'}</li>`).join("");
-            return `<ul class="lista-serv rv-cobro">${servs}${dsc}<li class="rv-total"><span>Total a pagar</span><b class="num">Q ${fmtQ(d.total)}</b></li>${metodo ? `<li><span>Forma de pago</span><span>${esc(metodo)}</span></li>` : ""}${filasLinks}</ul><p class="ayuda" style="margin:6px 0 0;">Los montos y los links se reenvían igual. Si alguno está mal, anula esta solicitud y crea una nueva.</p>`;
+            const links = d.pago_metodo === "TRANSFERENCIA" ? [] : linksDe(d);
+            const filasLinks = links.map((x, i) => { const u = safeUrl(x.link); return `<li class="rv-link"><div class="rv-link-cab"><label for="rv-link-${i}">${links.length > 1 ? `Link ${i + 1}${x.concepto ? ` · ${esc(x.concepto)}` : ""} · <b class="num">Q ${fmtQ(x.monto)}</b>` : "Link de pago"}</label><a class="rv-abrir" href="${esc(u || "#")}" target="_blank" rel="noopener noreferrer"${u ? "" : " hidden"}>Abrir para revisar <i class="fas fa-arrow-up-right-from-square" style="font-size:11px;"></i></a></div><input type="url" id="rv-link-${i}" data-l="${i}" maxlength="1500" value="${esc(x.link)}" placeholder="https://…" autocomplete="off"><div class="cd-antes" hidden></div></li>`; }).join("");
+            return `<ul class="lista-serv rv-cobro">${servs}${dsc}<li class="rv-total"><span>Total a pagar</span><b class="num">Q ${fmtQ(d.total)}</b></li>${metodo ? `<li><span>Forma de pago</span><span>${esc(metodo)}</span></li>` : ""}${filasLinks}</ul><p class="ayuda" style="margin:6px 0 0;">${links.length ? "Puedes corregir los links; los montos se reenvían igual." : "Los montos se reenvían igual."} Si un monto está mal, anula esta solicitud y crea una nueva.</p>`;
         };
         // Revisar y reenviar: muestra lo que le llegará al cliente y deja corregir los datos antes de enviar.
         const pedirReenvio = (d) => new Promise((resolve) => {
-            const motivos = ["Correo mal escrito", "Rebotó: \"No se puede entregar\"", "Error al enviar", "El cliente pidió otro correo", "El cliente no lo recibió", "Datos del cliente incorrectos"];
+            const motivos = ["Correo mal escrito", "Rebotó: \"No se puede entregar\"", "Error al enviar", "El cliente pidió otro correo", "El cliente no lo recibió", "Datos del cliente incorrectos", "Link de pago incorrecto"];
             const rapido = d.tipo_cobro === "RAPIDO";
             const campos = rapido ? ["contacto", "tel", "orden"] : ["contacto", "tel", "dir", "orden"];
             const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="reenvio-titulo" style="max-width:620px;"><div class="modal-head"><h3 id="reenvio-titulo">Revisar y reenviar</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="muted" style="margin:0 0 6px;">${esc(d.cliente?.contacto || "Cliente")} · ${esc(etiquetaSol(d))}</p><p class="ayuda" style="margin:0 0 14px;">Estos son los datos que le llegarán al cliente. Si alguno está mal, corrígelo aquí antes de reenviar.</p><div class="cd-grid">${htmlCampoDatos(d, "correo", true).replace('<label for="cd-correo">Correo', '<label for="cd-correo">Se enviará a <span class="req">*</span>')}</div><h4 class="rv-sub">Datos que van en el correo</h4><div class="cd-grid">${campos.map(c => htmlCampoDatos(d, c, c === "orden")).join("")}</div>${rapido ? "" : `<h4 class="rv-sub">Facturar a</h4><div class="cd-grid">${htmlCampoDatos(d, "fac_nombre")}${htmlCampoDatos(d, "fac_nit")}</div>`}<h4 class="rv-sub">Lo que se cobra</h4>${resumenCobroHTML(d)}<div class="input-group" style="margin-top:16px;"><label for="reenvio-motivo">Motivo del reenvío <span class="req">*</span></label><select id="reenvio-motivo"><option value="">Elige un motivo…</option>${motivos.map(m => `<option>${esc(m)}</option>`).join("")}</select></div><label class="confirmar" style="margin:4px 0 0;"><input type="checkbox" id="reenvio-ok"> <span>Revisé con el cliente que los datos estén correctos.</span></label></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-primary" data-r="1" id="reenvio-btn"><i class="fas fa-paper-plane"></i> Reenviar</button></div></div>`, (o) => { const i = o.querySelector("#cd-correo"); i.focus(); i.select(); });
             const fin = (v) => { cerrar(); resolve(v); };
             const btn = ov.querySelector("#reenvio-btn");
-            const campos_ = conectarCamposDatos(ov, d, () => { const n = campos_.cambios().filter(x => x.id !== "correo").length; btn.innerHTML = n ? '<i class="fas fa-paper-plane"></i> Guardar cambios y reenviar' : '<i class="fas fa-paper-plane"></i> Reenviar'; });
+            const actualizarBoton = () => { const n = campos_.cambios().filter(x => x.id !== "correo").length + cambiosLinks().length; btn.innerHTML = n ? '<i class="fas fa-paper-plane"></i> Guardar cambios y reenviar' : '<i class="fas fa-paper-plane"></i> Reenviar'; };
+            const campos_ = conectarCamposDatos(ov, d, () => actualizarBoton());
+            // Links de pago: se marcan como los demás datos y el botón "Abrir para revisar" sigue al link escrito.
+            const linksOrig = linksDe(d), lista = usaListaLinks(d), inLinks = [...ov.querySelectorAll("input[data-l]")];
+            const cambiosLinks = () => inLinks.map(inp => { const i = +inp.dataset.l, x = linksOrig[i]; return { id: "link" + i, campo: lista ? `pago_links.${i}.link` : "pago_link", etiqueta: linksOrig.length > 1 ? `Link ${i + 1} (Q ${fmtQ(x.monto)})` : "Link de pago", antes: x.link, despues: inp.value.trim(), soloRegistro: true }; }).filter(c => c.antes !== c.despues);
+            inLinks.forEach(inp => inp.addEventListener("input", () => {
+                const antes = linksOrig[+inp.dataset.l].link, v = inp.value.trim(), cambio = v !== antes, u = safeUrl(v);
+                inp.classList.toggle("cambiado", cambio);
+                const a = inp.nextElementSibling; a.hidden = !cambio; a.textContent = cambio ? `Antes: ${antes || "(vacío)"}` : "";
+                const ab = inp.closest("li").querySelector(".rv-abrir"); ab.hidden = !u; ab.href = u || "#";
+                actualizarBoton();
+            }));
             ov.addEventListener("cerrar", () => fin(null));
             ov.addEventListener("click", (e) => {
                 const b = e.target.closest("[data-r]");
@@ -2269,11 +2289,22 @@
                 const correo = ov.querySelector("#cd-correo").value.trim();
                 if (!RE_CORREO.test(correo)) { ov.querySelector("#cd-correo").focus(); return mostrarToast("Escribe un correo válido.", "warning"); }
                 if (!campos_.validar()) return;
+                const linkObligatorio = d.pago_metodo === "NEONET" || linksOrig.length > 1;
+                for (const inp of inLinks) {
+                    const v = inp.value.trim();
+                    if (v && !safeUrl(v)) { inp.focus(); return mostrarToast("El link de pago debe empezar con https://", "warning"); }
+                    if (!v && linkObligatorio) { inp.focus(); return mostrarToast("Escribe el link de pago.", "warning"); }
+                }
                 const motivo = ov.querySelector("#reenvio-motivo").value;
                 if (!motivo) { ov.querySelector("#reenvio-motivo").focus(); return mostrarToast("Elige el motivo del reenvío.", "warning"); }
                 if (!ov.querySelector("#reenvio-ok").checked) { ov.querySelector("#reenvio-ok").focus(); return mostrarToast("Confirma que revisaste los datos con el cliente.", "warning"); }
                 // El cambio de correo lo registra el servidor al reenviar; aquí van los demás datos.
-                fin({ correo, motivo, cambios: campos_.cambios().filter(x => x.id !== "correo") });
+                const cl = cambiosLinks(), extra = {};
+                if (cl.length) {
+                    const nuevos = linksOrig.map((x, i) => ({ ...x, link: safeUrl(inLinks[i].value) || "" }));
+                    if (lista) { extra.pago_links = nuevos; extra.pago_link = nuevos.find(x => x.link)?.link || ""; } else extra.pago_link = nuevos[0].link;
+                }
+                fin({ correo, motivo, cambios: [...campos_.cambios().filter(x => x.id !== "correo"), ...cl], extra });
             });
         });
         window.reenviarSolicitud = async (id) => {
@@ -2282,7 +2313,7 @@
             const btn = document.querySelector(".btn-reenviar"); const restaurar = () => { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Corregir y reenviar'; } };
             if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reenviando…'; }
             // Primero se guardan los datos corregidos, para que el correo salga con ellos. El asunto se arma otra vez con los datos actuales.
-            try { await guardarCambiosDatos(d, r.cambios, r.motivo, "✏️ Datos corregidos antes de reenviar", { correo_asunto: "" }); }
+            try { await guardarCambiosDatos(d, r.cambios, r.motivo, "✏️ Datos corregidos antes de reenviar", { correo_asunto: "", ...r.extra }); }
             catch (e) { console.error(e); restaurar(); return mostrarToast("No se pudieron guardar los datos. No se reenvió nada.", "error"); }
             try { await fnEnviarCorreo({ ticketId: id, tipo: "REENVIO", correo: r.correo, motivo: r.motivo }); mostrarToast(`Solicitud reenviada a ${r.correo}.`, "success"); }
             catch (e) { console.error(e); restaurar(); mostrarToast(mensajeError(e, r.cambios.length ? "Los datos quedaron corregidos, pero no se pudo reenviar. Intenta otra vez." : "No se pudo reenviar. El correo no se cambió."), "error"); }
