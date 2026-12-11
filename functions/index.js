@@ -20,6 +20,8 @@
  *  enviarCorreoCobro       (callable)   Envía cobro o respuesta del agente vía Make.
  *  recibirRespuestaCliente (HTTP POST)  Make entrega aquí cada respuesta de cliente (con token).
  *  revisarSLA              (programada) Marca solicitudes sin actividad y crea UNA alerta por solicitud.
+ *                                       También envía el resumen diario (Ajustes → Resumen diario), sin otro job.
+ *  probarResumenDiario     (callable)   Genera el resumen ahora y se lo manda al administrador (aviso en la app).
  *
  * Secretos (firebase functions:secrets:set NOMBRE):
  *  MAKE_WEBHOOK_ENVIO    URL del webhook del escenario "Cobros ST - Envío"
@@ -401,7 +403,7 @@ const ZONA = "America/Guatemala";
 
 // Créditos que gasta Make en cada evento (estimación para el contador del Dashboard).
 // "copia": en modo automático, la copia (CC) de cada correo que regresa al Mailhook.
-const CREDITOS = { envio: 2, copia: 1, respuesta: 2, comprobante: 3 };
+const CREDITOS = { envio: 2, copia: 1, respuesta: 2, comprobante: 3, resumen: 2 };
 const modoAutomatico = (general) => String(general?.modo_respuestas || "").toUpperCase() === "AUTOMATICO";
 const LIMITE_MENSUAL = 1000;
 
@@ -695,7 +697,7 @@ function revisoresDeHoy(general, turno = {}) {
 }
 // Corre en el servidor cada 15 min. Reemplaza la lógica que antes corría en
 // CADA navegador abierto y generaba alertas duplicadas.
-exports.revisarSLA = onSchedule({ schedule: "every 15 minutes", timeZone: "America/Guatemala" }, async () => {
+exports.revisarSLA = onSchedule({ schedule: "every 15 minutes", timeZone: "America/Guatemala", secrets: [MAKE_WEBHOOK_ENVIO, MAKE_TOKEN] }, async () => {
   const [generalSnap, catSnap] = await Promise.all([db.doc("Configuracion/General").get(), db.doc("Configuracion/Catalogos").get()]);
   const slaHoras = Number(generalSnap.data()?.sla_horas) || 24;
   const catalogos = catSnap.data() || {};
@@ -736,5 +738,147 @@ exports.revisarSLA = onSchedule({ schedule: "every 15 minutes", timeZone: "Ameri
   }
   if (ops > 0) await lote.commit();
   logger.info("revisarSLA", { revisadas: pendientes.size, alertas });
+  try { await resumenSiToca(generalSnap.data() || {}, catalogos); } catch (e) { logger.error("Resumen diario", { error: e.message }); }
 });
 
+
+// ------------------------------------------------------------------ RESUMEN DIARIO
+// Se configura en Ajustes → Resumen diario (Configuracion/General.resumen_diario). Corre dentro de revisarSLA
+// (cada 15 min), así que no necesita otro job programado. El aviso en la app no usa Make; el correo sí (≈2 créditos).
+const RESUMEN_DEFECTO = { activo: false, hora: "17:00", dias: ["1", "2", "3", "4", "5", "6"], canal: "APP", destinatarios: [], campana: "TODAS", secciones: { dia: true, pendiente: true, problemas: true, fechas: true, agentes: true, calidad: true } };
+const resumenConfig = (general) => { const r = general?.resumen_diario || {}; return { ...RESUMEN_DEFECTO, ...r, secciones: { ...RESUMEN_DEFECTO.secciones, ...(r.secciones || {}) } }; };
+
+function partesGT(fecha = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short" }).formatToParts(fecha).map((x) => [x.type, x.value]));
+  return { iso: `${p.year}-${p.month}-${p.day}`, minutos: Number(p.hour) * 60 + Number(p.minute), dia: String(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday)) };
+}
+const minutosDe = (hhmm) => { const m = String(hhmm || "").match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : 17 * 60; };
+const qGT = (v) => "Q " + (Number(v) || 0).toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fechaGT = (iso) => { const [y, m, d] = String(iso).split("-"); return `${d}/${m}/${y}`; };
+
+// Arma el resumen del día. Devuelve el texto para la app (líneas "## " son títulos), el HTML del correo y una línea corta.
+function armarResumen(cobros, catalogos, cfg, ahora = new Date()) {
+  const sec = { ...RESUMEN_DEFECTO.secciones, ...(cfg.secciones || {}) };
+  const { iso } = partesGT(ahora);
+  const inicio = new Date(`${iso}T00:00:00-06:00`);
+  const lista = cobros.filter((d) => !cfg.campana || cfg.campana === "TODAS" || d["campaña"] === cfg.campana);
+  const motor = (d) => motorDe(d.estatus, catalogos);
+  const canal = (d) => d.canal_envio || d.metodoEnvio || "";
+  const enviado = (d) => toDate(d.enviado_en) || toDate(d.correo_enviado_en) || toDate(d.fecha);
+  const fueEnviada = (d) => ["Correo", "WhatsApp"].includes(canal(d)) && !!enviado(d);
+  const hoy = (f) => !!f && f >= inicio && f <= ahora;
+  const abierta = (d) => ["ESPERA", "ERROR"].includes(motor(d));
+  const nombre = (d) => d.cliente?.contacto || "Cliente";
+  const lineas = []; const html = []; const masLinea = (arr, n, max = 8) => (n > max ? [...arr.slice(0, max), `y ${n - max} más`] : arr);
+  const bloque = (titulo, items) => { lineas.push(`## ${titulo}`, ...items.map((x) => `• ${x}`), ""); html.push(`<h3 style="font-size:15px; margin:18px 0 6px; color:#002244;">${esc(titulo)}</h3><ul style="margin:0; padding-left:18px;">${items.map((x) => `<li style="margin:2px 0;">${esc(x)}</li>`).join("")}</ul>`); };
+
+  const env = lista.filter((d) => fueEnviada(d) && hoy(enviado(d)));
+  const cob = lista.filter((d) => motor(d) === "EXITO" && hoy(toDate(d.completado_en)));
+  const qCob = cob.reduce((s, d) => s + (Number(d.total) || 0), 0);
+  const sin = lista.filter((d) => motor(d) === "CERRADO" && hoy(toDate(d.cerrado_en)));
+  const anu = lista.filter((d) => d.estatus === "ANULADO" && hoy(toDate(d.fecha_actualizacion)));
+  const abiertas = lista.filter(abierta);
+  const edad = (d) => { const f = enviado(d); const h = f ? (ahora - f) / 36e5 : 0; return h < 24 ? 0 : h < 72 ? 1 : 2; };
+  const tramos = [0, 1, 2].map((i) => { const x = abiertas.filter((d) => edad(d) === i); return { n: x.length, q: x.reduce((s, d) => s + (Number(d.total) || 0), 0) }; });
+  const qPend = tramos.reduce((s, t) => s + t.q, 0);
+  const problemas = abiertas.filter((d) => motor(d) === "ERROR");
+  const vencidas = abiertas.filter((d) => d.prioridad?.fecha_ofrecida === "SI" && d.prioridad?.fecha_establecida && d.prioridad.fecha_establecida < iso).sort((a, b) => a.prioridad.fecha_establecida.localeCompare(b.prioridad.fecha_establecida));
+
+  if (sec.dia) {
+    const porCanal = (c) => env.filter((d) => canal(d) === c).length;
+    bloque("Lo de hoy", [
+      `Cobros enviados: ${env.length}${env.length ? ` (correo ${porCanal("Correo")}, WhatsApp ${porCanal("WhatsApp")})` : ""}`,
+      `Cobrados: ${cob.length}${cob.length ? ` por ${qGT(qCob)}` : ""}`,
+      `Cerrados sin cobro: ${sin.length} · Anulados: ${anu.length}`,
+    ]);
+  }
+  if (sec.pendiente) {
+    bloque(`Dinero pendiente: ${abiertas.length} ${abiertas.length === 1 ? "solicitud" : "solicitudes"}, ${qGT(qPend)}`, [
+      `Menos de 24 h: ${tramos[0].n} (${qGT(tramos[0].q)})`, `1 a 3 días: ${tramos[1].n} (${qGT(tramos[1].q)})`, `Más de 3 días: ${tramos[2].n} (${qGT(tramos[2].q)})`,
+    ]);
+  }
+  if (sec.problemas) {
+    const items = problemas.map((d) => `${nombre(d)}: ${d.cliente?.correo || "sin correo"} (${d.rebote ? "rebotó" : "no se pudo enviar"})`);
+    bloque(`Correos con problema: ${problemas.length}`, problemas.length ? masLinea(items, items.length) : ["Ninguno."]);
+  }
+  if (sec.fechas) {
+    const dias = (f) => Math.round((new Date(`${iso}T00:00:00-06:00`) - new Date(`${f}T00:00:00-06:00`)) / 864e5);
+    const items = vencidas.map((d) => { const n = dias(d.prioridad.fecha_establecida); return `${nombre(d)}: ofrecida para ${fechaGT(d.prioridad.fecha_establecida)} (hace ${n} ${n === 1 ? "día" : "días"}), la tiene ${d.agente || "sin agente"}, ${qGT(d.total)}`; });
+    bloque(`Fechas ofrecidas que ya pasaron: ${vencidas.length}`, vencidas.length ? masLinea(items, items.length) : ["Ninguna."]);
+  }
+  if (sec.agentes) {
+    const ag = {}; const f = (n) => (ag[n] = ag[n] || { env: 0, cob: 0, q: 0, viejas: 0 });
+    env.forEach((d) => f(d.enviado_por || d.agente || "Sin agente").env++);
+    cob.forEach((d) => { const x = f(d.agente || "Sin agente"); x.cob++; x.q += Number(d.total) || 0; });
+    abiertas.filter((d) => edad(d) === 2).forEach((d) => f(d.agente || "Sin agente").viejas++);
+    const items = Object.entries(ag).sort((a, b) => b[1].env - a[1].env || b[1].viejas - a[1].viejas).map(([n, x]) => `${n}: ${x.env} ${x.env === 1 ? "enviado" : "enviados"}, ${x.cob} ${x.cob === 1 ? "cobrado" : "cobrados"}${x.cob ? ` (${qGT(x.q)})` : ""}${x.viejas ? `, ${x.viejas} pendiente${x.viejas === 1 ? "" : "s"} de más de 3 días` : ""}`);
+    bloque("Por agente", items.length ? masLinea(items, items.length, 15) : ["Sin movimiento hoy."]);
+  }
+  if (sec.calidad) {
+    const corr = lista.filter((d) => (d.cambios_cliente || []).some((r) => hoy(toDate(r.fecha)) && (r.cambios || []).some((x) => x.campo !== "orden_servicio"))).length;
+    const reenv = lista.reduce((s, d) => s + (d.historial_respuestas || []).filter((h) => String(h.mensaje || "").startsWith("✉️ Solicitud reenviada") && hoy(toDate(h.fecha))).length, 0);
+    const reb = lista.filter((d) => d.rebote && hoy(toDate(d.rebote.fecha))).length;
+    bloque("Correcciones del día", [`Solicitudes con datos corregidos: ${corr}`, `Reenvíos: ${reenv}`, `Rebotes registrados: ${reb}`]);
+  }
+  const titulo = `Resumen del ${fechaGT(iso)}${cfg.campana && cfg.campana !== "TODAS" ? ` · ${cfg.campana}` : ""}`;
+  const corto = `Hoy: ${env.length} enviados, ${cob.length} cobrados (${qGT(qCob)}). Pendiente: ${qGT(qPend)}${tramos[2].n ? `, ${tramos[2].n} con más de 3 días` : ""}.${problemas.length ? ` Correos con problema: ${problemas.length}.` : ""}`;
+  const cuerpo = `<p style="margin:0 0 6px; font-size:16px; font-weight:bold;">${esc(titulo)}</p>${html.join("")}`;
+  return { titulo, corto, texto: lineas.join("\n").trim(), html: envolver(cuerpo, { encabezado: "Cobros ST · Resumen del día", pie: "Resumen automático de la app de Cobros ST. Se configura en Ajustes → Resumen diario." }) };
+}
+
+async function leerCobros() {
+  const snap = await db.collection("Cobros").get();
+  return snap.docs.map((x) => ({ id: x.id, ...x.data() }));
+}
+
+// Entrega el resumen: aviso en la app (gratis) y/o un solo correo para todos (Make, ≈2 créditos).
+async function entregarResumen(r, cfg, destinatarios) {
+  const quiere = (c) => cfg.canal === c || cfg.canal === "AMBOS";
+  const lote = db.batch(); let avisos = 0;
+  if (quiere("APP")) {
+    for (const n of destinatarios) {
+      lote.set(db.collection("Notificaciones").doc(), { tipo: "SISTEMA", subtipo: "RESUMEN", remitente: "SISTEMA CRM", destinatario: n, "campaña": "", ticket: "", titulo: r.titulo, mensaje: r.corto, detalle: r.texto, fecha: new Date().toISOString(), leido: false });
+      avisos++;
+    }
+    if (avisos) await lote.commit();
+  }
+  let correos = [];
+  if (quiere("CORREO")) {
+    const usuarios = await db.collection("Usuarios").get();
+    correos = [...new Set(usuarios.docs.map((u) => u.data()).filter((u) => destinatarios.includes(u.nombre) && u.correo).map((u) => String(u.correo).trim().toLowerCase()))];
+    if (correos.length) {
+      const mime = await armarMime({ para: correos.join(", "), asunto: r.titulo, html: r.html });
+      await llamarMake(MAKE_WEBHOOK_ENVIO, { ticket: "RESUMEN", correo: correos.join(", "), asunto: r.titulo, mime }, "resumen");
+      await contarConsumo("resumen");
+    }
+  }
+  return { avisos, correos: correos.length };
+}
+
+async function resumenSiToca(general, catalogos) {
+  const cfg = resumenConfig(general);
+  if (!cfg.activo || !cfg.destinatarios.length) return;
+  const ahora = new Date(); const p = partesGT(ahora); const hora = minutosDe(cfg.hora);
+  if (!cfg.dias.includes(p.dia) || p.minutos < hora || p.minutos >= hora + 180) return;
+  // Candado: un solo resumen por día, aunque corran dos revisiones a la vez.
+  try { await db.doc(`Sistema/resumen_${p.iso}`).create({ creado: FieldValue.serverTimestamp(), canal: cfg.canal, destinatarios: cfg.destinatarios }); }
+  catch (e) { if (e.code === 6 || /already exists/i.test(e.message)) return; throw e; }
+  const r = armarResumen(await leerCobros(), catalogos, cfg, ahora);
+  const res = await entregarResumen(r, cfg, cfg.destinatarios);
+  await db.doc(`Sistema/resumen_${p.iso}`).set({ enviado: FieldValue.serverTimestamp(), ...res }, { merge: true });
+  logger.info("Resumen diario enviado", { fecha: p.iso, ...res });
+}
+
+// Prueba desde Ajustes: con la configuración que está en pantalla, solo para quien la pide y solo en la app (no gasta Make).
+exports.probarResumenDiario = onCall(async (request) => {
+  const t = requireAuth(request);
+  if (!esAdminRol(t.rol)) throw new HttpsError("permission-denied", "Solo un administrador puede probar el resumen.");
+  const [generalSnap, catSnap] = await Promise.all([db.doc("Configuracion/General").get(), db.doc("Configuracion/Catalogos").get()]);
+  const cfg = { ...resumenConfig(generalSnap.data() || {}), ...(request.data?.config || {}) };
+  cfg.secciones = { ...RESUMEN_DEFECTO.secciones, ...(request.data?.config?.secciones || {}) };
+  const r = armarResumen(await leerCobros(), catSnap.data() || {}, cfg, new Date());
+  await entregarResumen({ ...r, titulo: `Prueba · ${r.titulo}` }, { ...cfg, canal: "APP" }, [t.nombre]);
+  return { ok: true };
+});
+
+if (process.env.PRUEBA_RESUMEN) module.exports.__pruebas = { armarResumen, partesGT, minutosDe }; // solo para pruebas locales
