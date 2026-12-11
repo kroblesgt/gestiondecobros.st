@@ -494,6 +494,29 @@
         .turno-chip b { color: var(--ink); font-weight: 600; }
         .turno-chip.mio { background: var(--ink); border-color: var(--ink); color: #C9D5E2; }
         .turno-chip.mio b { color: #fff; }
+        .problemas { background: var(--superficie); border: 1px solid var(--linea); border-left: 4px solid var(--verde); border-radius: var(--radio); padding: 14px 16px; margin-bottom: 16px; }
+        .problemas.hay { border-left-color: var(--rojo); }
+        .problemas-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .problemas-titulo { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+        .problemas-titulo i { color: var(--verde); }
+        .problemas.hay .problemas-titulo i { color: var(--rojo); }
+        .problemas-titulo .badge { background: var(--rojo-suave); color: var(--rojo); }
+        .problemas-rebote { display: flex; gap: 8px; flex: 1 1 380px; max-width: 560px; }
+        .problemas-rebote input { flex: 1; min-width: 0; }
+        .problemas-vacio { margin: 8px 0 0; font-size: 13px; color: var(--texto-2); }
+        .problemas-lista { list-style: none; margin: 12px 0 0; padding: 0; }
+        .problemas-lista li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linea); }
+        .pb-correo { font-size: 13px; color: var(--rojo); word-break: break-all; }
+        .pb-que { font-size: 13px; color: var(--texto-2); }
+        .pb-acc { display: flex; gap: 6px; justify-content: flex-end; }
+        @media (max-width: 640px) { .problemas-lista li { grid-template-columns: minmax(0, 1fr); } .pb-acc { justify-content: flex-start; } }
+        .rb-opcion { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; border: 1px solid var(--linea); border-radius: var(--radio); padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+        .rb-opcion:has(input:checked) { border-color: var(--azul); background: color-mix(in srgb, var(--azul) 6%, transparent); }
+        .rb-opcion.bloqueada { opacity: .6; cursor: not-allowed; }
+        .rb-opcion small { display: block; color: var(--texto-2); font-size: 12px; margin-top: 2px; }
+        .sug-correo { font-size: 13px; margin-top: 6px; color: var(--ambar, #B45309); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .sug-correo button { font-size: 13px; padding: 2px 10px; }
+        .sug-correo[hidden], .problemas-titulo .badge[hidden] { display: none; }
         .rev-aviso { display: flex; gap: 12px; align-items: flex-start; background: var(--superficie); border: 1px solid var(--linea); border-left: 4px solid var(--azul); border-radius: var(--radio); padding: 14px 16px; margin-bottom: 16px; font-size: 14px; color: var(--texto-2); }
         .rev-aviso i { color: var(--azul); margin-top: 3px; }
         .rev-aviso b { color: var(--ink); }
@@ -1020,6 +1043,17 @@
             <!-- ================= BANDEJA DE REVISIÓN ================= -->
             <section id="sec-8" style="display:none" data-titulo="Bandeja de revisión">
                 <div class="rev-aviso" id="rev-aviso"></div>
+
+                <div class="problemas" id="rev-problemas">
+                    <div class="problemas-cab">
+                        <div class="problemas-titulo"><i class="fas fa-envelope-circle-check" id="pb-icono"></i> <b>Correos con problema</b> <span class="badge" id="pb-n" hidden>0</span></div>
+                        <form class="problemas-rebote" onsubmit="event.preventDefault(); registrarRebote();">
+                            <input type="text" id="rev-rebote" placeholder="Pega el correo que rebotó" aria-label="Correo que rebotó o texto del aviso de Outlook" autocomplete="off">
+                            <button class="btn btn-outline btn-sm" type="submit"><i class="fas fa-triangle-exclamation"></i> Registrar rebote</button>
+                        </form>
+                    </div>
+                    <div id="pb-cuerpo"></div>
+                </div>
 
                 <div class="kpi-strip">
                     <div class="kpi"><div class="lbl"><i class="fas fa-paper-plane"></i> Esperando respuesta</div><div class="value" id="rev-kpi-espera">0</div></div>
@@ -2051,6 +2085,7 @@
         }
         const fmtQ = (v) => (Number(v) || 0).toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         window.limpiarGestorCobro = () => {
+            document.querySelectorAll(".sug-correo").forEach(h => { h.hidden = true; }); delete document.getElementById("cli-correo").dataset.aceptado;
             serviciosTemporales = []; window.currentTicketEditing = null; window.servicioEditando = null; renderServicios();
             const bAg = document.getElementById("btn-agregar-serv"); if (bAg) { bAg.innerHTML = '<i class="fas fa-plus"></i> Agregar servicio'; document.getElementById("btn-cancelar-serv").style.display = "none"; }
             document.querySelectorAll('#sec-2 input:not([type="checkbox"]):not([type="radio"]), #sec-2 textarea').forEach(i => { i.value = ""; i.disabled = false; });
@@ -2167,6 +2202,58 @@
             hist.push({ tipo: "agente", fecha: new Date().toISOString(), agente: quien, mensaje: `🧾 Completada con ${r.orden.includes(",") ? "órdenes de servicio" : "orden de servicio"} ${r.orden}.`, enviado_por_correo: false });
         };
         // ---- Corregir correo y reenviar la MISMA solicitud (sin abrir otro seguimiento) ----
+        // ---- Correos mal escritos: sugerir la corrección antes de enviar (gmial.com, .con, espacios…) ----
+        const DOMINIOS_COMUNES = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "hotmail.es", "outlook.es", "yahoo.es", "msn.com", "me.com", "mac.com", "mail.com", "ymail.com", "gmx.com", "aol.com", "yahoo.com.mx", "hotmail.com.mx", "live.com.mx", "outlook.com.mx", "protonmail.com", "proton.me"];
+        const PROVEEDORES = ["gmail", "hotmail", "outlook", "yahoo", "icloud", "live", "msn"];
+        const distancia = (a, b) => { const m = a.length, n = b.length; let prev = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; } return prev[n]; };
+        // Devuelve el correo corregido si parece mal escrito; null si se ve bien (o no es un correo).
+        window.sugerirCorreo = (valor) => {
+            const original = String(valor || "").trim(); if (!original.includes("@")) return null;
+            let limpio = original.replace(/\s+/g, "");
+            const partes = limpio.split("@"); if (partes.length !== 2 || !partes[0] || !partes[1]) return null;
+            const local = partes[0];
+            let dom = partes[1].toLowerCase().replace(/,/g, ".").replace(/\.{2,}/g, ".").replace(/^\.|\.$/g, "");
+            if (!DOMINIOS_COMUNES.includes(dom)) {
+                const base = dom.split(".")[0];
+                if (!dom.includes(".") && PROVEEDORES.includes(dom)) dom += ".com";
+                else if (PROVEEDORES.includes(base) && /^[a-z]+\.(con|cpm|vom|xom|cim|comm|cmo|ocm|cm|om|co|c)$/.test(dom)) dom = base + ".com";
+                if (!DOMINIOS_COMUNES.includes(dom)) {
+                    let mejor = null, d = 9;
+                    for (const k of DOMINIOS_COMUNES) { const x = distancia(dom, k); if (x < d) { d = x; mejor = k; } }
+                    if (mejor && (d === 1 || (d === 2 && dom.length >= 8))) dom = mejor;
+                }
+            }
+            const sug = `${local}@${dom}`;
+            return sug.toLowerCase() !== original.toLowerCase() ? sug : null;
+        };
+        const pistaCorreo = (inp) => { let h = inp.parentElement.querySelector(":scope > .sug-correo"); if (!h) { h = document.createElement("div"); h.className = "sug-correo"; h.hidden = true; h.setAttribute("role", "status"); inp.parentElement.appendChild(h); } return h; };
+        // Muestra "¿Quisiste decir…?" debajo del campo, con un botón para usar la sugerencia.
+        window.revisarSugerenciaCorreo = (inp) => {
+            if (!inp) return null; const h = pistaCorreo(inp); const s = window.sugerirCorreo(inp.value);
+            if (!s) { h.hidden = true; h.innerHTML = ""; delete h.dataset.sug; return null; }
+            if (!h.hidden && h.dataset.sug === s) return s;
+            h.dataset.sug = s;
+            h.innerHTML = `<i class="fas fa-spell-check"></i><span>¿Quisiste decir <b>${esc(s)}</b>?</span><button type="button" class="btn btn-outline btn-sm">Usar este</button>`;
+            h.querySelector("button").onmousedown = (e) => e.preventDefault();
+            h.querySelector("button").onclick = () => { inp.value = s; delete inp.dataset.aceptado; inp.dispatchEvent(new Event("input", { bubbles: true })); h.hidden = true; inp.focus(); };
+            h.hidden = false; return s;
+        };
+        window.conectarSugerenciaCorreo = (inp, revisarYa) => {
+            if (!inp || inp.dataset.sugerencia) return; inp.dataset.sugerencia = "1"; let t;
+            inp.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => window.revisarSugerenciaCorreo(inp), 500); });
+            inp.addEventListener("blur", () => { clearTimeout(t); window.revisarSugerenciaCorreo(inp); });
+            if (revisarYa) window.revisarSugerenciaCorreo(inp);
+        };
+        // Al enviar: si el correo parece mal escrito, avisa una vez. Si lo vuelven a enviar igual, se respeta.
+        window.avisarCorreoSospechoso = (inp) => {
+            if (!inp) return false; const v = inp.value.trim(); const s = window.revisarSugerenciaCorreo(inp);
+            if (!s || inp.dataset.aceptado === v) return false;
+            inp.dataset.aceptado = v; inp.focus();
+            mostrarToast(`Revisa el correo: ¿quisiste decir ${s}? Si está bien escrito, vuelve a enviar.`, "warning");
+            return true;
+        };
+        window.conectarSugerenciaCorreo(document.getElementById("cli-correo"));
+
         // ---- Datos de la solicitud: corregir, y revisar antes de reenviar. Cada cambio queda en el historial ----
         const RE_CORREO = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
         const CAMPOS_DATOS = {
@@ -2233,9 +2320,10 @@
             const d = window.allDashboardData.find(x => x.id === id); if (!d) return;
             const campos = ["contacto", "tel", "nit", "correo", "dir", "obs_tec", ...(d.tipo_cobro === "RAPIDO" ? [] : ["fac_nombre", "fac_nit"])];
             const r = await new Promise((resolve) => {
-                const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cd-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="cd-titulo">Corregir datos del cliente</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="muted" style="margin:0 0 14px;">${esc(d.cliente?.contacto || "Cliente")} · ${esc(etiquetaSol(d))} · Q ${fmtQ(d.total)}</p><div class="cd-grid">${campos.map(c => htmlCampoDatos(d, c)).join("")}</div><p class="ayuda" id="cd-aviso-correo" hidden style="margin:0 0 12px;"><i class="fas fa-circle-info"></i> Cambiar el correo aquí no le envía nada al cliente. Para enviarle la solicitud al correo nuevo, usa “Corregir y reenviar”.</p><div class="input-group"><label for="cd-motivo">Motivo del cambio <span class="req">*</span></label><input type="text" id="cd-motivo" maxlength="200" list="cd-motivos" placeholder="Elige o escribe el motivo" autocomplete="off"><datalist id="cd-motivos">${MOTIVOS_CORRECCION.map(m => `<option value="${esc(m)}">`).join("")}</datalist></div><p class="ayuda" style="margin:0;">Queda en el historial quién lo cambió, cuándo y cuál era el dato anterior.</p></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-primary" data-r="1"><i class="fas fa-check"></i> Guardar cambios</button></div></div>`, (o) => o.querySelector("#cd-contacto").focus());
+                const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cd-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="cd-titulo">Corregir datos del cliente</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="muted" style="margin:0 0 14px;">${esc(d.cliente?.contacto || "Cliente")}${ordenDe(d) ? ` · Orden ${esc(ordenDe(d))}` : ""} · Q ${fmtQ(d.total)}</p><div class="cd-grid">${campos.map(c => htmlCampoDatos(d, c)).join("")}</div><p class="ayuda" id="cd-aviso-correo" hidden style="margin:0 0 12px;"><i class="fas fa-circle-info"></i> Cambiar el correo aquí no le envía nada al cliente. Para enviarle la solicitud al correo nuevo, usa “Corregir y reenviar”.</p><div class="input-group"><label for="cd-motivo">Motivo del cambio <span class="req">*</span></label><input type="text" id="cd-motivo" maxlength="200" list="cd-motivos" placeholder="Elige o escribe el motivo" autocomplete="off"><datalist id="cd-motivos">${MOTIVOS_CORRECCION.map(m => `<option value="${esc(m)}">`).join("")}</datalist></div><p class="ayuda" style="margin:0;">Queda en el historial quién lo cambió, cuándo y cuál era el dato anterior.</p></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-primary" data-r="1"><i class="fas fa-check"></i> Guardar cambios</button></div></div>`, (o) => o.querySelector("#cd-contacto").focus());
                 const fin = (v) => { cerrar(); resolve(v); };
                 const campos_ = conectarCamposDatos(ov, d, () => { ov.querySelector("#cd-aviso-correo").hidden = !campos_.cambios().some(x => x.id === "correo"); });
+                window.conectarSugerenciaCorreo(ov.querySelector("#cd-correo"));
                 ov.addEventListener("cerrar", () => fin(null));
                 ov.addEventListener("click", (e) => {
                     const b = e.target.closest("[data-r]");
@@ -2244,6 +2332,7 @@
                     const cambios = campos_.cambios();
                     if (!cambios.length) return mostrarToast("No cambiaste ningún dato.", "info");
                     if (!campos_.validar()) return;
+                    if (cambios.some(x => x.id === "correo") && ov.querySelector("#cd-correo").value.trim() && window.avisarCorreoSospechoso(ov.querySelector("#cd-correo"))) return;
                     const motivo = ov.querySelector("#cd-motivo").value.trim();
                     if (!motivo) { ov.querySelector("#cd-motivo").focus(); return mostrarToast("Escribe el motivo del cambio.", "warning"); }
                     fin({ cambios, motivo });
@@ -2273,11 +2362,12 @@
             const motivos = ["Correo mal escrito", "Rebotó: \"No se puede entregar\"", "Error al enviar", "El cliente pidió otro correo", "El cliente no lo recibió", "Datos del cliente incorrectos", "Link de pago incorrecto"];
             const rapido = d.tipo_cobro === "RAPIDO";
             const campos = rapido ? ["contacto", "tel", "orden"] : ["contacto", "tel", "dir", "orden"];
-            const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="reenvio-titulo" style="max-width:620px;"><div class="modal-head"><h3 id="reenvio-titulo">Revisar y reenviar</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="muted" style="margin:0 0 6px;">${esc(d.cliente?.contacto || "Cliente")} · ${esc(etiquetaSol(d))}</p><p class="ayuda" style="margin:0 0 14px;">Estos son los datos que le llegarán al cliente. Si alguno está mal, corrígelo aquí antes de reenviar.</p><div class="cd-grid">${htmlCampoDatos(d, "correo", true).replace('<label for="cd-correo">Correo', '<label for="cd-correo">Se enviará a <span class="req">*</span>')}</div><h4 class="rv-sub">Datos que van en el correo</h4><div class="cd-grid">${campos.map(c => htmlCampoDatos(d, c, c === "orden")).join("")}</div>${rapido ? "" : `<h4 class="rv-sub">Facturar a</h4><div class="cd-grid">${htmlCampoDatos(d, "fac_nombre")}${htmlCampoDatos(d, "fac_nit")}</div>`}<h4 class="rv-sub">Lo que se cobra</h4>${resumenCobroHTML(d)}<div class="input-group" style="margin-top:16px;"><label for="reenvio-motivo">Motivo del reenvío <span class="req">*</span></label><select id="reenvio-motivo"><option value="">Elige un motivo…</option>${motivos.map(m => `<option>${esc(m)}</option>`).join("")}</select></div><label class="confirmar" style="margin:4px 0 0;"><input type="checkbox" id="reenvio-ok"> <span>Revisé con el cliente que los datos estén correctos.</span></label></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-primary" data-r="1" id="reenvio-btn"><i class="fas fa-paper-plane"></i> Reenviar</button></div></div>`, (o) => { const i = o.querySelector("#cd-correo"); i.focus(); i.select(); });
+            const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="reenvio-titulo" style="max-width:620px;"><div class="modal-head"><h3 id="reenvio-titulo">Revisar y reenviar</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="muted" style="margin:0 0 6px;">${esc(d.cliente?.contacto || "Cliente")}${ordenDe(d) ? ` · Orden ${esc(ordenDe(d))}` : ""} · Q ${fmtQ(d.total)}</p><p class="ayuda" style="margin:0 0 14px;">Estos son los datos que le llegarán al cliente. Si alguno está mal, corrígelo aquí antes de reenviar.</p><div class="cd-grid">${htmlCampoDatos(d, "correo", true).replace('<label for="cd-correo">Correo', '<label for="cd-correo">Se enviará a <span class="req">*</span>')}</div><h4 class="rv-sub">Datos que van en el correo</h4><div class="cd-grid">${campos.map(c => htmlCampoDatos(d, c, c === "orden")).join("")}</div>${rapido ? "" : `<h4 class="rv-sub">Facturar a</h4><div class="cd-grid">${htmlCampoDatos(d, "fac_nombre")}${htmlCampoDatos(d, "fac_nit")}</div>`}<h4 class="rv-sub">Lo que se cobra</h4>${resumenCobroHTML(d)}<div class="input-group" style="margin-top:16px;"><label for="reenvio-motivo">Motivo del reenvío <span class="req">*</span></label><select id="reenvio-motivo"><option value="">Elige un motivo…</option>${motivos.map(m => `<option>${esc(m)}</option>`).join("")}</select></div><label class="confirmar" style="margin:4px 0 0;"><input type="checkbox" id="reenvio-ok"> <span>Revisé con el cliente que los datos estén correctos.</span></label></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-primary" data-r="1" id="reenvio-btn"><i class="fas fa-paper-plane"></i> Reenviar</button></div></div>`, (o) => { const i = o.querySelector("#cd-correo"); i.focus(); i.select(); });
             const fin = (v) => { cerrar(); resolve(v); };
             const btn = ov.querySelector("#reenvio-btn");
             const actualizarBoton = () => { const n = campos_.cambios().filter(x => x.id !== "correo").length + cambiosLinks().length; btn.innerHTML = n ? '<i class="fas fa-paper-plane"></i> Guardar cambios y reenviar' : '<i class="fas fa-paper-plane"></i> Reenviar'; };
             const campos_ = conectarCamposDatos(ov, d, () => actualizarBoton());
+            window.conectarSugerenciaCorreo(ov.querySelector("#cd-correo"), true);
             // Links de pago: se marcan como los demás datos y el botón "Abrir para revisar" sigue al link escrito.
             const linksOrig = linksDe(d), lista = usaListaLinks(d), inLinks = [...ov.querySelectorAll("input[data-l]")];
             const cambiosLinks = () => inLinks.map(inp => { const i = +inp.dataset.l, x = linksOrig[i]; return { id: "link" + i, campo: lista ? `pago_links.${i}.link` : "pago_link", etiqueta: linksOrig.length > 1 ? `Link ${i + 1} (Q ${fmtQ(x.monto)})` : "Link de pago", antes: x.link, despues: inp.value.trim(), soloRegistro: true }; }).filter(c => c.antes !== c.despues);
@@ -2294,7 +2384,8 @@
                 if (e.target === ov || (b && b.dataset.r === "0")) return fin(null);
                 if (!b) return;
                 const correo = ov.querySelector("#cd-correo").value.trim();
-                if (!RE_CORREO.test(correo)) { ov.querySelector("#cd-correo").focus(); return mostrarToast("Escribe un correo válido.", "warning"); }
+                if (!RE_CORREO.test(correo)) { window.revisarSugerenciaCorreo(ov.querySelector("#cd-correo")); ov.querySelector("#cd-correo").focus(); return mostrarToast("Escribe un correo válido.", "warning"); }
+                if (window.avisarCorreoSospechoso(ov.querySelector("#cd-correo"))) return;
                 if (!campos_.validar()) return;
                 const linkReq = d.pago_metodo === "NEONET" || linksOrig.length > 1 || linkObligatorio(d.pago_metodo || "AMBOS");
                 for (const inp of inLinks) {
@@ -2571,7 +2662,8 @@
                     }
                 }
             }
-            if (correoCliente && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoCliente)) return mostrarToast("El correo del cliente no es válido.", "warning");
+            if (correoCliente && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoCliente)) { window.revisarSugerenciaCorreo(document.getElementById("cli-correo")); return mostrarToast("El correo del cliente no es válido.", "warning"); }
+            if (esEnvio && correoCliente && window.avisarCorreoSospechoso(document.getElementById("cli-correo"))) return;
             if (metodo === "Correo" && !correoCliente) return mostrarToast("Escribe el correo del cliente.", "warning");
             if (metodo === "Correo" && !correoHabilitado()) return mostrarToast("El envío por correo está pausado por el administrador.", "warning");
 
@@ -3625,7 +3717,7 @@
                     const paraMi = d.destinatario === window.userName || (esLiderOAdmin() && (window.userCamp || []).includes(d.campaña));
                     if (paraMi && !d.leido) {
                         let i = '<i class="fas fa-info-circle"></i>', cls = "n-accent";
-                        if (d.tipo === "MENSAJE") { i = '<i class="fas fa-comment-dots"></i>'; cls = "n-msg"; } else if (d.subtipo === "ATRASO") { i = '<i class="fas fa-exclamation-triangle"></i>'; cls = "n-danger"; } else if (d.subtipo === "COMPROBANTE") { i = '<i class="fas fa-file-invoice-dollar"></i>'; cls = "n-warning"; } else if (d.subtipo === "NUEVA_RESPUESTA") { i = '<i class="fas fa-user-check"></i>'; cls = "n-accent"; }
+                        if (d.tipo === "MENSAJE") { i = '<i class="fas fa-comment-dots"></i>'; cls = "n-msg"; } else if (d.subtipo === "ATRASO") { i = '<i class="fas fa-exclamation-triangle"></i>'; cls = "n-danger"; } else if (d.subtipo === "REBOTE") { i = '<i class="fas fa-envelope"></i>'; cls = "n-danger"; } else if (d.subtipo === "COMPROBANTE") { i = '<i class="fas fa-file-invoice-dollar"></i>'; cls = "n-warning"; } else if (d.subtipo === "NUEVA_RESPUESTA") { i = '<i class="fas fa-user-check"></i>'; cls = "n-accent"; }
                         window.notifSistema.push(`<div class="notif-item ${cls}" onclick="marcarLeidoYAbrir(${js(d.id)}, ${js(d.ticket || "")})"><div class="notif-icon">${i}</div><div><div class="notif-titulo">${esc(d.ticket ? etiquetaPorTicket(d.ticket) : (d.tipo === "MENSAJE" ? "Aviso de " + d.remitente : "Aviso general"))}</div><div class="notif-texto">${esc(d.mensaje)}</div></div></div>`);
                     }
                     let mostrar = false;
@@ -3828,8 +3920,63 @@
             document.getElementById("turno-chip-texto").innerHTML = mio ? (lista.length > 1 ? `Hoy revisas tú, con <b>${esc(lista.filter(n => n !== window.userName).join(", "))}</b>` : "<b>Hoy revisas tú</b> el correo") : `Revisa hoy: <b>${esc(lista.join(", "))}</b>`;
         }
 
+        // ---- Correos con problema: no se pudieron enviar o rebotaron. Todo se lee y se marca en la app (no usa Make) ----
+        const fueRebote = (d) => d.rebote && (!toDate(d.reenviado_en) || new Date(d.rebote.fecha) > toDate(d.reenviado_en));
+        const hace = (f) => { const h = (Date.now() - f) / 36e5; return h < 1 ? `hace ${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `hace ${Math.round(h)} h` : `hace ${Math.floor(h / 24)} días`; };
+        function pintarCorreosConProblema() {
+            const caja = document.getElementById("rev-problemas"); if (!caja) return;
+            const ag = document.getElementById("rev-agente")?.value || "TODOS";
+            const filas = window.allDashboardData.filter(d => d.estatus !== "ANULADO" && motorDe(d.estatus) === "ERROR" && (ag === "TODOS" || d.agente === ag || creadorDe(d) === ag))
+                .sort((a, b) => (new Date(fueRebote(a) ? a.rebote.fecha : (enviadoEn(a) || 0))) - (new Date(fueRebote(b) ? b.rebote.fecha : (enviadoEn(b) || 0))));
+            caja.classList.toggle("hay", filas.length > 0);
+            const n = document.getElementById("pb-n"); n.hidden = !filas.length; n.textContent = filas.length;
+            document.getElementById("pb-icono").className = filas.length ? "fas fa-circle-exclamation" : "fas fa-envelope-circle-check";
+            const cuerpo = document.getElementById("pb-cuerpo");
+            if (!filas.length) { cuerpo.innerHTML = `<p class="problemas-vacio">No hay correos con problema. Si en Outlook llega un “No se puede entregar”, pega arriba el correo que rebotó.</p>`; return; }
+            cuerpo.innerHTML = `<ul class="problemas-lista">${filas.map(d => {
+                const reb = fueRebote(d); const f = reb ? new Date(d.rebote.fecha) : enviadoEn(d);
+                const que = reb ? `<span class="badge status-error">Rebotó</span> ${f ? esc(hace(f)) : ""}${d.rebote.por ? ` · marcó ${esc(d.rebote.por)}` : ""}` : `<span class="badge status-error">No se pudo enviar</span> ${f ? esc(hace(f)) : ""}`;
+                const reenviar = correoHabilitado() ? `<button class="btn btn-primary btn-sm" onclick="reenviarSolicitud(${js(d.id)})"><i class="fas fa-paper-plane"></i> Revisar y reenviar</button>` : "";
+                return `<li><div><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` <span class="muted" style="font-size:13px;">· Orden ${esc(ordenDe(d))}</span>` : ""} <span class="muted num" style="font-size:13px;">· Q ${fmtQ(d.total)}</span><div class="pb-correo">${esc(d.cliente?.correo || "sin correo")}</div></div><div class="pb-que">${que}<br>Ingresó: ${esc(creadorDe(d) || d.agente || "—")}</div><div class="pb-acc">${reenviar}<button class="btn btn-outline btn-sm" onclick="abrirVisorRevision(${js(d.id)})" title="Abrir la solicitud">Ver</button></div></li>`;
+            }).join("")}</ul>`;
+        }
+        // Registrar un rebote: se pega el correo (o el aviso de Outlook) y se marca la solicitud.
+        const ESTATUS_SIN_REBOTE = { EXITO: "Ya está completada.", CERRADO: "Ya está cerrada.", INACTIVO: "Está pausada o anulada." };
+        window.registrarRebote = async () => {
+            const inp = document.getElementById("rev-rebote"); const texto = (inp.value || "").trim();
+            if (!texto) { inp.focus(); return mostrarToast("Pega el correo que rebotó.", "warning"); }
+            const correos = [...new Set((texto.match(/[^\s<>()"',;:]+@[^\s<>()"',;:]+\.[a-z]{2,}/gi) || []).map(x => x.toLowerCase()))];
+            const tickets = [...new Set((texto.match(/\b[A-Z]{1,4}-\d{3,}\b/gi) || []).map(x => x.toUpperCase()))];
+            if (!correos.length && !tickets.length) { inp.focus(); return mostrarToast("No encontré un correo en lo que pegaste.", "warning"); }
+            const correosDe = (d) => String(d.cliente?.correo || "").toLowerCase().split(/[\s,;]+/).filter(Boolean);
+            const cand = window.allDashboardData.filter(d => d.estatus !== "ANULADO" && (correosDe(d).some(c => correos.includes(c)) || tickets.includes(String(d.ticket || d.id).toUpperCase())))
+                .sort((a, b) => (enviadoEn(b) || 0) - (enviadoEn(a) || 0)).slice(0, 8);
+            if (!cand.length) return mostrarToast(`No encontré solicitudes enviadas a ${correos[0] || tickets[0]}.`, "warning");
+            const bloqueo = (d) => motorDe(d.estatus) === "ERROR" && fueRebote(d) ? "Ya está marcada como rebotada." : ESTATUS_SIN_REBOTE[motorDe(d.estatus)] || "";
+            const primera = cand.findIndex(d => !bloqueo(d));
+            const elegido = await new Promise((resolve) => {
+                const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rb-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="rb-titulo">Registrar rebote</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="ayuda" style="margin:0 0 12px;">${cand.length > 1 ? "Elige la solicitud cuyo correo rebotó." : "Esta es la solicitud enviada a ese correo."} Quedará en “Correos con problema” para corregir el correo y reenviarla${cand.some(d => d.agente) ? ", y se le avisa al agente" : ""}.</p>${cand.map((d, i) => { const b = bloqueo(d); const env = enviadoEn(d); return `<label class="rb-opcion${b ? " bloqueada" : ""}"><input type="radio" name="rb-sol" value="${esc(d.id)}"${b ? " disabled" : ""}${i === primera ? " checked" : ""}><span><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` · Orden ${esc(ordenDe(d))}` : ""} · Q ${fmtQ(d.total)}<small>${esc(d.cliente?.correo || "")} · ${env ? "Enviada " + esc(fmtFecha(env)) : "Sin fecha de envío"} · Ingresó: ${esc(creadorDe(d) || d.agente || "—")} · ${esc(d.estatus)}</small>${b ? `<small>${esc(b)}</small>` : ""}</span></label>`; }).join("")}</div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-danger" data-r="1"${primera < 0 ? " disabled" : ""}><i class="fas fa-triangle-exclamation"></i> Marcar como rebotado</button></div></div>`);
+                const fin = (v) => { cerrar(); resolve(v); };
+                ov.addEventListener("cerrar", () => fin(null));
+                ov.addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (e.target === ov || (b && b.dataset.r === "0")) return fin(null); if (!b) return; const r = ov.querySelector("input[name=rb-sol]:checked"); if (!r) return mostrarToast("Elige una solicitud.", "warning"); fin(r.value); });
+            });
+            if (!elegido) return;
+            const d = window.allDashboardData.find(x => x.id === elegido); if (!d) return;
+            const ahora = new Date(); const correo = d.cliente?.correo || correos[0] || "";
+            const act = { estatus: "ERROR EN ENVÍO", rebote: { correo, fecha: ahora.toISOString(), por: window.userName, estatus_anterior: d.estatus }, actualizado_por: window.userName, fecha_actualizacion: ahora, ultima_actividad: ahora,
+                historial_respuestas: [...(d.historial_respuestas || []), { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `⚠️ El correo a ${correo} rebotó (No se puede entregar).${d.estatus !== "ERROR EN ENVÍO" ? `
+Estatus: ${d.estatus} → ERROR EN ENVÍO.` : ""}
+Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, enviado_por_correo: false, revision: "ESTATUS" }] };
+            try {
+                await updateDoc(doc(db, "Cobros", d.id), act);
+                if (d.agente && d.agente !== window.userName) window.crearNotificacionSistema(d.ticket, d.campaña, d.agente, "REBOTE", `Rebotó el correo de ${etiquetaSol(d)} (${correo}). Confirma el correo con el cliente y reenvía.`);
+                inp.value = ""; mostrarToast(`${etiquetaSol(d)} quedó en Correos con problema.`, "success");
+            } catch (e) { console.error(e); mostrarToast("No se pudo registrar el rebote. Intenta de nuevo.", "error"); }
+        };
+
         window.renderBandejaRevision = () => {
             const tb = document.getElementById("lista-revision"); if (!tb) return;
+            pintarCorreosConProblema();
             const sla = window.configSistema?.sla_horas || 24; const ahora = new Date();
             const lista = revisoresHoy();
             const aviso = document.getElementById("rev-aviso");
