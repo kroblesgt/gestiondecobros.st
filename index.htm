@@ -415,6 +415,33 @@
         .dash-fechas input { width: auto; }
         .dash-acciones { margin-left: auto; display: flex; gap: 8px; }
         .dash-rango { font-size: 13px; margin: 0 0 14px; }
+        .bloque-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
+        .bloque-cab .card-titulo { margin: 0; }
+        .bloque-nota { font-size: 13px; }
+        .edad-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+        .edad-tile { border: 1px solid var(--linea); border-top: 3px solid var(--c, var(--azul)); border-radius: var(--radio); padding: 10px 14px; }
+        .edad-tile .lbl { font-size: 13px; color: var(--texto-2); }
+        .edad-tile .n { font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--c, var(--ink)); font-variant-numeric: tabular-nums; }
+        .edad-tile .q { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--texto); }
+        .tabla-edad td.num small, .tabla-prod td small { display: block; color: var(--texto-2); font-size: 12px; font-weight: 400; }
+        .tabla-edad td.tarde { color: var(--rojo); font-weight: 700; }
+        .vencidas h4, .motivos-nc h4 { font-size: 14px; margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; }
+        .vencidas ul { list-style: none; margin: 0; padding: 0; }
+        .vencidas li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--linea); font-size: 14px; }
+        .vencidas .atraso { color: var(--rojo); font-weight: 600; }
+        .barras { list-style: none; margin: 0; padding: 0; }
+        .barras li { display: grid; grid-template-columns: minmax(140px, 320px) minmax(80px, 1fr) auto; gap: 12px; align-items: center; padding: 5px 0; font-size: 14px; }
+        .barras .barra { height: 8px; background: var(--linea); border-radius: 4px; overflow: hidden; }
+        .barras .barra i { display: block; height: 100%; background: var(--c, var(--azul)); border-radius: 4px; }
+        .barras .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .barras .tipo { font-size: 11px; padding: 1px 6px; border-radius: 4px; margin-left: 6px; background: var(--linea); color: var(--texto-2); }
+        .pct { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+        .pct .barra { flex: 1; height: 8px; background: var(--linea); border-radius: 4px; overflow: hidden; }
+        .pct .barra i { display: block; height: 100%; background: var(--c, var(--ambar, #B7791F)); }
+        .pct b { font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
+        .chips-campo { display: flex; flex-wrap: wrap; gap: 4px; }
+        .chips-campo span { font-size: 12px; background: var(--linea); border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+        @media (max-width: 640px) { .edad-tiles { grid-template-columns: minmax(0, 1fr); } .vencidas li { grid-template-columns: minmax(0, 1fr) auto; } .barras li { grid-template-columns: minmax(0, 1fr) auto; } .barras .barra { grid-column: 1 / -1; grid-row: 2; } }
         .dash-bloques { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
         .dash-bloques > .card { margin: 0; }
         .dash-bloques > .ancho { grid-column: 1 / -1; }
@@ -548,6 +575,17 @@
         .tabla-prod td, .tabla-prod th { padding: 10px 12px; }
         .tabla-prod td.num, .tabla-prod th.num { text-align: right; font-variant-numeric: tabular-nums; }
         .tabla-prod tfoot td { font-weight: 700; border-top: 2px solid var(--linea-fuerte); color: var(--ink); }
+        .res-dias { display: flex; flex-wrap: wrap; gap: 6px; }
+        .res-dias label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linea-fuerte); border-radius: var(--radio); padding: 6px 12px; cursor: pointer; font-size: 14px; }
+        .res-dias label:has(input:checked) { border-color: var(--azul); background: color-mix(in srgb, var(--azul) 8%, transparent); }
+        .modo-opciones.res-canales { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .res-personas, .res-secciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 16px; }
+        .res-personas label, .res-secciones label { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; padding: 4px 0; cursor: pointer; }
+        .res-personas small, .res-secciones small { display: block; color: var(--texto-2); font-size: 12px; }
+        .res-personas .sin-correo { color: var(--ambar, #B45309); }
+        .resumen-texto { white-space: pre-wrap; font-size: 14px; line-height: 1.55; margin: 0; }
+        .resumen-texto .res-h { color: var(--ink); font-size: 15px; }
+        @media (max-width: 760px) { .modo-opciones.res-canales { grid-template-columns: 1fr; } }
         .modo-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         .modo-opcion { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--linea-fuerte); border-radius: var(--radio); padding: 14px; cursor: pointer; background: var(--superficie); }
         .modo-opcion:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--superficie-2); }
@@ -1144,6 +1182,22 @@
                             </table>
                         </div>
                     </div>
+                    <div class="card ancho" data-w="antiguedad">
+                        <div class="bloque-cab"><h3 class="card-titulo">Dinero pendiente por antigüedad</h3><span class="muted bloque-nota">Lo que está abierto hoy, sin importar el periodo</span></div>
+                        <div class="edad-tiles" id="edad-tiles"></div>
+                        <div class="table-responsive"><table class="tabla-prod tabla-edad"><thead><tr><th>La tiene</th><th class="num">Menos de 24 h</th><th class="num">1 a 3 días</th><th class="num">Más de 3 días</th><th class="num">Total</th></tr></thead><tbody id="lista-edad"></tbody><tfoot id="pie-edad"></tfoot></table></div>
+                        <div class="vencidas" id="fechas-vencidas"></div>
+                    </div>
+                    <div class="card ancho" data-w="conversion">
+                        <div class="bloque-cab"><h3 class="card-titulo">Conversión y motivos de no cobro</h3><span class="muted bloque-nota" id="conv-rango"></span></div>
+                        <div class="table-responsive"><table class="tabla-prod"><thead><tr><th>Envió</th><th class="num">Enviadas</th><th class="num">Cobradas</th><th class="num">En proceso</th><th class="num">Sin cobro</th><th class="num">Anuladas</th><th class="num">Conversión</th><th class="num">Monto cobrado</th><th class="num">Monto no cobrado</th></tr></thead><tbody id="lista-conversion"></tbody><tfoot id="pie-conversion"></tfoot></table></div>
+                        <div class="motivos-nc" id="motivos-nc"></div>
+                    </div>
+                    <div class="card ancho" data-w="calidad">
+                        <div class="bloque-cab"><h3 class="card-titulo">Calidad de captura por agente</h3><span class="muted bloque-nota" id="cal-rango"></span></div>
+                        <div class="table-responsive"><table class="tabla-prod"><thead><tr><th>Ingresó</th><th class="num">Enviadas</th><th class="num">Datos corregidos</th><th class="num">Reenviadas</th><th class="num">Rebote o error</th><th>Con algún problema</th><th>Lo que más se corrige</th></tr></thead><tbody id="lista-calidad"></tbody><tfoot id="pie-calidad"></tfoot></table></div>
+                        <div class="motivos-nc" id="cal-motivos"></div>
+                    </div>
                     <div id="card-consumo-make" class="card ancho" data-w="make" style="display:none;">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
                             <h3 class="card-titulo" style="margin:0;"><i class="fas fa-plug" style="color:var(--azul);"></i> Uso de Make este mes (estimado)</h3>
@@ -1212,6 +1266,7 @@
                         <button data-panel="aj-reglas" onclick="abrirAjuste('aj-reglas')"><i class="fas fa-scale-balanced"></i> Reglas de operación</button>
                         <button data-panel="aj-pagos" onclick="abrirAjuste('aj-pagos')"><i class="fas fa-credit-card"></i> Pagos</button>
                         <button data-panel="aj-revision" onclick="abrirAjuste('aj-revision')"><i class="fas fa-inbox"></i> Respuestas y revisión</button>
+                        <button data-panel="aj-resumen" onclick="abrirAjuste('aj-resumen')"><i class="fas fa-chart-simple"></i> Resumen diario</button>
                         <div class="sep"></div>
                         <button data-panel="aj-correo" onclick="abrirAjuste('aj-correo')"><i class="fas fa-envelope-open-text"></i> Correo al cliente</button>
                         <button data-panel="aj-wa" onclick="abrirAjuste('aj-wa')"><i class="fab fa-whatsapp"></i> Plantilla de WhatsApp</button>
@@ -1242,6 +1297,39 @@
                                 <div class="table-responsive"><table class="turnos-tabla"><thead><tr><th>Persona</th><th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th></tr></thead><tbody id="tabla-turnos"></tbody></table></div>
                                 <p class="ayuda">Quien revisa necesita la pantalla "Bandeja de revisión" en su rol y tener asignadas las campañas que va a revisar.</p>
                                 <div class="panel-pie"><button class="btn btn-primary" onclick="guardarRevision()"><i class="fas fa-check"></i> Guardar respuestas y turno</button></div>
+                            </div>
+                        </div>
+
+                        <!-- Resumen diario -->
+                        <div class="panel-ajuste" id="aj-resumen">
+                            <div class="card">
+                                <h3 class="card-titulo">Resumen diario</h3>
+                                <p class="card-sub">Un resumen automático del día para las personas que elijas: lo enviado, lo cobrado, el dinero pendiente y lo que necesita atención.</p>
+                                <div class="switch"><div><b>Enviar el resumen</b><small>Se genera solo, a la hora y los días que elijas.</small></div><label class="toggle"><input type="checkbox" id="conf-res-activo"><span></span></label></div>
+                                <div class="form-grid" style="margin-top:14px;">
+                                    <div class="input-group"><label for="conf-res-hora">Hora</label><input type="time" id="conf-res-hora" step="900" value="17:00"></div>
+                                    <div class="input-group"><label for="conf-res-campana">Campaña</label><select id="conf-res-campana"><option value="TODAS">Todas las campañas</option></select></div>
+                                </div>
+                                <div class="input-group"><label>Días</label><div class="res-dias" id="conf-res-dias"></div></div>
+                            </div>
+                            <div class="card">
+                                <h3 class="card-titulo">Cómo se entrega</h3>
+                                <div class="modo-opciones res-canales">
+                                    <label class="modo-opcion"><input type="radio" name="conf-res-canal" value="APP"><span><b>Aviso dentro de la app</b><small>Gratis. Le llega a cada persona en la campana de avisos y se abre completo con un clic.</small></span></label>
+                                    <label class="modo-opcion"><input type="radio" name="conf-res-canal" value="CORREO"><span><b>Correo desde Soporte ST</b><small>Usa Make: ≈2 créditos por resumen (un solo correo para todos).</small></span></label>
+                                    <label class="modo-opcion"><input type="radio" name="conf-res-canal" value="AMBOS"><span><b>Aviso y correo</b><small>Las dos cosas. Usa Make como el correo.</small></span></label>
+                                </div>
+                                <p class="ayuda" id="conf-res-costo" style="margin-top:12px;"></p>
+                            </div>
+                            <div class="card">
+                                <h3 class="card-titulo">Quién lo recibe</h3>
+                                <div class="res-personas" id="conf-res-destinatarios"></div>
+                                <p class="ayuda">Para el correo se usa el correo registrado en Usuarios.</p>
+                            </div>
+                            <div class="card">
+                                <h3 class="card-titulo">Qué incluye</h3>
+                                <div class="res-secciones" id="conf-res-secciones"></div>
+                                <div class="panel-pie"><button class="btn btn-outline" onclick="probarResumen()"><i class="fas fa-eye"></i> Enviarme uno de prueba</button><button class="btn btn-primary" onclick="guardarResumen()"><i class="fas fa-check"></i> Guardar resumen diario</button></div>
                             </div>
                         </div>
 
@@ -1626,6 +1714,8 @@
         window.notifSistema = []; window.notifTickets = []; window.avisosFirebase = []; window.virtualAvisosTickets = []; window.filtroActualSeguimiento = "TODOS"; window.estadoSeg = "ABIERTAS";
         window.visorAbiertoId = null;
         // Valores por defecto de Configuracion/General (lo guardado en Firestore los reemplaza).
+        const RESUMEN_DEFECTO = { activo: false, hora: "17:00", dias: ["1", "2", "3", "4", "5", "6"], canal: "APP", destinatarios: [], campana: "TODAS", secciones: { dia: true, pendiente: true, problemas: true, fechas: true, agentes: true, calidad: true } };
+        const SECCIONES_RESUMEN = [["dia", "Lo de hoy", "Enviados, cobrados, sin cobro y anulados"], ["pendiente", "Dinero pendiente", "Por antigüedad: menos de 24 h, 1 a 3 días, más de 3 días"], ["problemas", "Correos con problema", "No se pudieron enviar o rebotaron"], ["fechas", "Fechas ofrecidas que ya pasaron", "Clientes con fecha prometida y sin cobrar"], ["agentes", "Detalle por agente", "Enviados y cobrados hoy, y pendientes viejos de cada uno"], ["calidad", "Correcciones y reenvíos del día", "Datos corregidos, reenvíos y rebotes"]];
         const CONFIG_DEFECTO = {
             sla_horas: 24, neonet_habilitado: true, neonet_mensaje_alterno: "", wa_habilitado: true, correo_habilitado: true, precio_diagnostico: 175,
             aviso_global: { activo: false, tipo: "info", texto: "" }, sesion_minutos: 0, make_limite: 1000,
@@ -2989,6 +3079,78 @@
             catch (e) { console.error(e); mostrarToast("No se pudo guardar. Revisa tu conexión e intenta de nuevo.", "error"); return false; }
         };
 
+        // ---- Ajustes → Resumen diario ----
+        const resumenConfig = () => { const r = window.configSistema?.resumen_diario || {}; return { ...RESUMEN_DEFECTO, ...r, secciones: { ...RESUMEN_DEFECTO.secciones, ...(r.secciones || {}) } }; };
+        const canalResumen = () => document.querySelector('input[name="conf-res-canal"]:checked')?.value || "APP";
+        const costoResumen = () => {
+            const el = document.getElementById("conf-res-costo"); if (!el) return;
+            const dias = document.querySelectorAll("#conf-res-dias input:checked").length;
+            if (canalResumen() === "APP") { el.innerHTML = '<i class="fas fa-circle-check" style="color:var(--verde);"></i> El aviso dentro de la app no usa créditos de Make.'; return; }
+            const mes = Math.round(dias * 52 / 12) * 2;
+            el.innerHTML = `<i class="fas fa-triangle-exclamation" style="color:var(--ambar, #B45309);"></i> Con ${dias} ${dias === 1 ? "día" : "días"} por semana son unos <b>${mes} créditos de Make al mes</b> (de 1,000). Se suman al contador de uso de Make.`;
+        };
+        const pintarDestinatariosResumen = (marcados) => {
+            const usuarios = Object.values(window.adminData?.usuarios || {}).filter(u => u.nombre).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre)));
+            const conCorreo = canalResumen() !== "APP";
+            document.getElementById("conf-res-destinatarios").innerHTML = usuarios.length ? usuarios.map(u => `<label><input type="checkbox" value="${esc(u.nombre)}"${marcados.includes(u.nombre) ? " checked" : ""}><span>${esc(u.nombre)}<small${conCorreo && !u.correo ? ' class="sin-correo"' : ""}>${esc(u.rol || "")}${conCorreo ? (u.correo ? " · " + esc(u.correo) : " · sin correo registrado") : ""}</small></span></label>`).join("") : '<p class="muted">Cargando usuarios…</p>';
+        };
+        window.pintarResumenAjustes = (forzar) => {
+            const panel = document.getElementById("aj-resumen"); if (!panel || !esAdmin()) return;
+            if (panel.dataset.sucio && !forzar) return;
+            const r = resumenConfig();
+            document.getElementById("conf-res-activo").checked = !!r.activo;
+            document.getElementById("conf-res-hora").value = r.hora || "17:00";
+            document.getElementById("conf-res-dias").innerHTML = DIAS_TURNO.map(([v, t]) => `<label><input type="checkbox" value="${v}"${r.dias.includes(v) ? " checked" : ""}> ${t}</label>`).join("");
+            const selC = document.getElementById("conf-res-campana"); const camps = Object.keys(window.adminData?.campañas || {}).sort();
+            selC.innerHTML = `<option value="TODAS">Todas las campañas</option>` + camps.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+            selC.value = camps.includes(r.campana) ? r.campana : "TODAS";
+            document.querySelectorAll('input[name="conf-res-canal"]').forEach(x => x.checked = x.value === (r.canal || "APP"));
+            pintarDestinatariosResumen(r.destinatarios);
+            document.getElementById("conf-res-secciones").innerHTML = SECCIONES_RESUMEN.map(([k, t, a]) => `<label><input type="checkbox" value="${k}"${r.secciones[k] ? " checked" : ""}><span>${esc(t)}<small>${esc(a)}</small></span></label>`).join("");
+            costoResumen();
+        };
+        document.getElementById("aj-resumen")?.addEventListener("change", (e) => { if (e.target.name === "conf-res-canal") pintarDestinatariosResumen([...document.querySelectorAll("#conf-res-destinatarios input:checked")].map(x => x.value)); costoResumen(); });
+        const leerResumenAjustes = () => ({
+            activo: document.getElementById("conf-res-activo").checked,
+            hora: document.getElementById("conf-res-hora").value || "17:00",
+            dias: [...document.querySelectorAll("#conf-res-dias input:checked")].map(x => x.value),
+            canal: canalResumen(),
+            campana: document.getElementById("conf-res-campana").value || "TODAS",
+            destinatarios: [...document.querySelectorAll("#conf-res-destinatarios input:checked")].map(x => x.value),
+            secciones: Object.fromEntries([...document.querySelectorAll("#conf-res-secciones input")].map(x => [x.value, x.checked]))
+        });
+        window.guardarResumen = async () => {
+            if (!soloAdmin()) return;
+            const r = leerResumenAjustes();
+            if (r.activo && !r.destinatarios.length) return mostrarToast("Elige al menos a una persona que reciba el resumen.", "warning");
+            if (r.activo && !r.dias.length) return mostrarToast("Elige al menos un día.", "warning");
+            if (!Object.values(r.secciones).some(Boolean)) return mostrarToast("Elige al menos una parte del resumen.", "warning");
+            if (r.activo && r.canal !== "APP") {
+                const usuarios = Object.values(window.adminData?.usuarios || {});
+                const sinCorreo = r.destinatarios.filter(n => !usuarios.find(u => u.nombre === n)?.correo);
+                const ok = await window.confirmar({ titulo: "Resumen por correo", texto: `Cada resumen se envía desde Soporte ST por Make y gasta unos 2 créditos.${sinCorreo.length ? `\n\nNo tienen correo registrado en Usuarios, así que no lo recibirán por correo: ${sinCorreo.join(", ")}.` : ""}`, boton: "Guardar", claseBoton: "btn-primary" });
+                if (!ok) return;
+            }
+            await guardarGeneral({ resumen_diario: r }, r.activo ? `Resumen diario guardado: ${r.hora} h.` : "Resumen diario guardado (apagado).", "aj-resumen");
+        };
+        const fnProbarResumen = httpsCallable(functions, "probarResumenDiario");
+        window.probarResumen = async () => {
+            if (!soloAdmin()) return;
+            const btn = document.querySelector("#aj-resumen .panel-pie .btn-outline"); if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparando…'; }
+            try { await fnProbarResumen({ config: leerResumenAjustes() }); mostrarToast("Listo: te llegó el resumen de prueba en la campana de avisos.", "success"); }
+            catch (e) { console.error(e); mostrarToast(mensajeError(e, "No se pudo generar el resumen de prueba."), "error"); }
+            finally { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-eye"></i> Enviarme uno de prueba'; } }
+        };
+        // Abre un resumen recibido en la campana de avisos.
+        window.abrirResumen = async (notifId) => {
+            const n = window.notifPorId?.get(notifId); document.getElementById("notif-panel")?.classList.remove("show");
+            try { await updateDoc(doc(db, "Notificaciones", notifId), { leido: true }); } catch (e) { console.warn(e); }
+            if (!n) return;
+            const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="res-titulo" style="max-width:600px;"><div class="modal-head"><h3 id="res-titulo">${esc(n.titulo || "Resumen del día")}</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="resumen-texto">${String(n.detalle || n.mensaje || "").split("\n").map(l => l.startsWith("## ") ? `<b class="res-h">${esc(l.slice(3))}</b>` : esc(l)).join("\n")}</p></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cerrar</button><button class="btn btn-primary" data-r="1"><i class="fas fa-chart-simple"></i> Abrir el Dashboard</button></div></div>`);
+            ov.addEventListener("cerrar", cerrar);
+            ov.addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (e.target === ov || (b && b.dataset.r === "0")) return cerrar(); if (b) { cerrar(); showSec("sec-4", document.getElementById("nav-4")); } });
+        };
+
         // Pestañas de Ajustes
         window.abrirAjuste = (id) => {
             if (!document.getElementById(id)) id = "aj-avisos";
@@ -2998,6 +3160,7 @@
             if (id === "aj-wa") window.actualizarVistaPreviaWA();
             if (id === "aj-outlook") { pintarPlantillasOutlook(); window.vistaPreviaOutlook(); }
             if (id === "aj-correo") window.actualizarVistaCorreo();
+            if (id === "aj-resumen") window.pintarResumenAjustes();
         };
 
         window.guardarAvisosCanales = async () => {
@@ -3596,7 +3759,7 @@
                 // Respuestas y revisión
                 const pRev = document.getElementById("aj-revision");
                 if (pRev && !pRev.dataset.sucio) { const m = modoManual() ? "MANUAL" : "AUTOMATICO"; document.querySelectorAll('input[name="conf-modo"]').forEach(r => r.checked = r.value === m); }
-                renderTurnos(); pintarTurno(); window.renderBandejaRevision();
+                renderTurnos(); pintarTurno(); window.renderBandejaRevision(); window.pintarResumenAjustes?.();
 
                 configurarInactividad(cfg.sesion_minutos || 0);
                 pintarConsumoMake();
@@ -3705,20 +3868,20 @@
                 tbM.innerHTML = filasM.join("") || `<tr><td colspan="5" class="vacio">No hay agentes.</td></tr>`;
                 const vA = cbA.value; cbA.innerHTML = opts.join(""); cbA.value = vA;
                 const lO = document.getElementById("contador-online"); if (lO) lO.innerText = `${oC} ${oC === 1 ? "conectado" : "conectados"} ahora`;
-                window.filtrarUsuarios(); renderCampanas(); renderTurnos();
+                window.filtrarUsuarios(); renderCampanas(); renderTurnos(); window.pintarResumenAjustes?.();
             }, errorEscucha("los usuarios"));
 
             // ---- Notificaciones: varias consultas acotadas, unidas por id ----
             const fuentesNotif = {};
             const procesarNotificaciones = () => {
-                const mapa = new Map(); Object.values(fuentesNotif).forEach(arr => arr.forEach(n => mapa.set(n.id, n)));
+                const mapa = new Map(); Object.values(fuentesNotif).forEach(arr => arr.forEach(n => mapa.set(n.id, n))); window.notifPorId = mapa;
                 window.notifSistema = []; window.avisosFirebase = [];
                 mapa.forEach(d => {
                     const paraMi = d.destinatario === window.userName || (esLiderOAdmin() && (window.userCamp || []).includes(d.campaña));
                     if (paraMi && !d.leido) {
                         let i = '<i class="fas fa-info-circle"></i>', cls = "n-accent";
-                        if (d.tipo === "MENSAJE") { i = '<i class="fas fa-comment-dots"></i>'; cls = "n-msg"; } else if (d.subtipo === "ATRASO") { i = '<i class="fas fa-exclamation-triangle"></i>'; cls = "n-danger"; } else if (d.subtipo === "REBOTE") { i = '<i class="fas fa-envelope"></i>'; cls = "n-danger"; } else if (d.subtipo === "COMPROBANTE") { i = '<i class="fas fa-file-invoice-dollar"></i>'; cls = "n-warning"; } else if (d.subtipo === "NUEVA_RESPUESTA") { i = '<i class="fas fa-user-check"></i>'; cls = "n-accent"; }
-                        window.notifSistema.push(`<div class="notif-item ${cls}" onclick="marcarLeidoYAbrir(${js(d.id)}, ${js(d.ticket || "")})"><div class="notif-icon">${i}</div><div><div class="notif-titulo">${esc(d.ticket ? etiquetaPorTicket(d.ticket) : (d.tipo === "MENSAJE" ? "Aviso de " + d.remitente : "Aviso general"))}</div><div class="notif-texto">${esc(d.mensaje)}</div></div></div>`);
+                        if (d.tipo === "MENSAJE") { i = '<i class="fas fa-comment-dots"></i>'; cls = "n-msg"; } else if (d.subtipo === "ATRASO") { i = '<i class="fas fa-exclamation-triangle"></i>'; cls = "n-danger"; } else if (d.subtipo === "REBOTE") { i = '<i class="fas fa-envelope"></i>'; cls = "n-danger"; } else if (d.subtipo === "RESUMEN") { i = '<i class="fas fa-chart-simple"></i>'; cls = "n-accent"; } else if (d.subtipo === "COMPROBANTE") { i = '<i class="fas fa-file-invoice-dollar"></i>'; cls = "n-warning"; } else if (d.subtipo === "NUEVA_RESPUESTA") { i = '<i class="fas fa-user-check"></i>'; cls = "n-accent"; }
+                        window.notifSistema.push(`<div class="notif-item ${cls}" onclick="${d.subtipo === "RESUMEN" ? `abrirResumen(${js(d.id)})` : `marcarLeidoYAbrir(${js(d.id)}, ${js(d.ticket || "")})`}"><div class="notif-icon">${i}</div><div><div class="notif-titulo">${esc(d.subtipo === "RESUMEN" ? (d.titulo || "Resumen del día") : d.ticket ? etiquetaPorTicket(d.ticket) : (d.tipo === "MENSAJE" ? "Aviso de " + d.remitente : "Aviso general"))}</div><div class="notif-texto">${esc(d.mensaje)}</div></div></div>`);
                     }
                     let mostrar = false;
                     if (d.tipo === "MENSAJE") mostrar = esAdmin() || d.destinatario === window.userName || d.remitente === window.userName;
@@ -3775,9 +3938,9 @@
         // Se guardan en Usuarios/{id}.preferencias y, de respaldo, en este navegador.
         // =====================================================================
         const WIDGETS_KPI = [["abiertas", "Abiertas"], ["enviados", "Cobros enviados"], ["monto", "Monto gestionado"], ["cobrado", "Monto completado"], ["pendiente", "Monto pendiente por completar"], ["espera", "En espera del cliente"], ["completadas", "Completadas"], ["sin_cobro", "Cerradas sin cobro"]];
-        const WIDGETS_BLOQUE = [["g-estatus", "Gráfica: solicitudes por estatus"], ["g-agentes", "Gráfica: monto por agente"], ["g-envios", "Gráfica: cobros enviados por día"], ["productividad", "Tabla: productividad del equipo"], ["make", "Uso de Make (solo administrador)"]];
+        const WIDGETS_BLOQUE = [["g-estatus", "Gráfica: solicitudes por estatus"], ["g-agentes", "Gráfica: monto por agente"], ["g-envios", "Gráfica: cobros enviados por día"], ["productividad", "Tabla: productividad del equipo"], ["antiguedad", "Dinero pendiente por antigüedad"], ["conversion", "Conversión y motivos de no cobro"], ["calidad", "Calidad de captura por agente"], ["make", "Uso de Make (solo administrador)"]];
         const PREF_DEFECTO = {
-            dashboard: { periodo: "mes", kpis: ["abiertas", "enviados", "monto", "espera", "completadas"], kpis_orden: WIDGETS_KPI.map(w => w[0]), bloques: ["g-estatus", "g-agentes", "g-envios", "productividad", "make"], bloques_orden: WIDGETS_BLOQUE.map(w => w[0]) },
+            dashboard: { periodo: "mes", kpis: ["abiertas", "enviados", "monto", "espera", "completadas"], kpis_orden: WIDGETS_KPI.map(w => w[0]), bloques: ["g-estatus", "g-agentes", "g-envios", "productividad", "antiguedad", "conversion", "calidad", "make"], bloques_orden: WIDGETS_BLOQUE.map(w => w[0]), bloques_conocidos: WIDGETS_BLOQUE.map(w => w[0]) },
             seguimientos: { columnas: ["creada", "cliente", "estatus", "mensaje", "adjuntos"] },
             plantillas: []
         };
@@ -3795,6 +3958,11 @@
             // Completa el orden con widgets nuevos que no existían cuando se guardó.
             d.dashboard.kpis_orden = [...new Set([...(d.dashboard.kpis_orden || []), ...WIDGETS_KPI.map(w => w[0])])].filter(id => WIDGETS_KPI.some(w => w[0] === id));
             d.dashboard.bloques_orden = [...new Set([...(d.dashboard.bloques_orden || []), ...WIDGETS_BLOQUE.map(w => w[0])])].filter(id => WIDGETS_BLOQUE.some(w => w[0] === id));
+            // Bloques nuevos: se muestran una vez a quien ya tenía su tablero guardado (después puede ocultarlos).
+            const conocidos = p?.dashboard?.bloques_conocidos || ["g-estatus", "g-agentes", "g-envios", "productividad", "make"];
+            const nuevos = WIDGETS_BLOQUE.map(w => w[0]).filter(id => !conocidos.includes(id));
+            if (nuevos.length) d.dashboard.bloques = [...new Set([...(d.dashboard.bloques || []), ...nuevos])];
+            d.dashboard.bloques_conocidos = WIDGETS_BLOQUE.map(w => w[0]);
             window.prefs = d;
             aplicarLayoutDashboard(); elegirPeriodo(d.dashboard.periodo || "mes", true); pintarColumnasSeg(); window.pintarMisPlantillas?.();
         }
@@ -4123,6 +4291,108 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
         }
 
         // =====================================================================
+        // MONITOREO: antigüedad del pendiente, conversión y calidad de captura (Dashboard)
+        // =====================================================================
+        const qMoneda = (v) => "Q " + (Number(v) || 0).toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const filtrosDash = () => {
+            const fI = document.getElementById("filtro-inicio").value, fF = document.getElementById("filtro-fin").value;
+            const dI = fI ? new Date(fI + "T00:00:00") : null, dF = fF ? new Date(fF + "T23:59:59.999") : null;
+            return { dI, dF, fA: document.getElementById("filtro-agente").value || "TODOS", enRango: (f) => !!f && (!dI || f >= dI) && (!dF || f <= dF), texto: dI || dF ? `${dI ? dI.toLocaleDateString() : "inicio"} a ${dF ? dF.toLocaleDateString() : "hoy"}` : "Todo el historial" };
+        };
+        const fueEnviada = (d) => ["Correo", "WhatsApp"].includes(canalDe(d)) && !!enviadoEn(d);
+        const abierta = (d) => ["ESPERA", "ERROR"].includes(motorDe(d.estatus));
+        const hoyISOlocal = () => { const f = new Date(); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`; };
+        const fechaCorta = (iso) => { const [y, m, d] = String(iso).split("-"); return d && m ? `${d}/${m}/${y}` : iso; };
+        const celCant = (n, q, cls = "") => `<td class="num ${cls}">${n ? `${n.toLocaleString("es-GT")}<small>${esc(qMoneda(q))}</small>` : '<span class="muted">0</span>'}</td>`;
+
+        // 3. Dinero pendiente por antigüedad (desde que se envió) y fechas ofrecidas que ya pasaron.
+        function pintarAntiguedad() {
+            const tb = document.getElementById("lista-edad"); if (!tb) return;
+            const { fA } = filtrosDash(); const ahora = Date.now();
+            const abiertas = window.allDashboardData.filter(d => abierta(d) && (fA === "TODOS" || d.agente === fA));
+            const rango = (d) => { const f = enviadoEn(d) || d.fechaFormateada; const h = f ? (ahora - f) / 36e5 : 0; return h < 24 ? 0 : h < 72 ? 1 : 2; };
+            const tot = [{ n: 0, q: 0 }, { n: 0, q: 0 }, { n: 0, q: 0 }]; const porAg = {};
+            abiertas.forEach(d => { const r = rango(d), t = Number(d.total) || 0; tot[r].n++; tot[r].q += t; const a = (porAg[d.agente || "Sin agente"] = porAg[d.agente || "Sin agente"] || [{ n: 0, q: 0 }, { n: 0, q: 0 }, { n: 0, q: 0 }]); a[r].n++; a[r].q += t; });
+            const etq = ["Menos de 24 h", "1 a 3 días", "Más de 3 días"], col = ["var(--azul)", "var(--ambar, #B7791F)", "var(--rojo)"];
+            document.getElementById("edad-tiles").innerHTML = tot.map((x, i) => `<div class="edad-tile" style="--c:${col[i]};"><div class="lbl">${etq[i]}</div><div class="n">${x.n}</div><div class="q">${esc(qMoneda(x.q))}</div></div>`).join("");
+            const nombres = Object.keys(porAg).sort((a, b) => porAg[b][2].q - porAg[a][2].q || (porAg[b][0].q + porAg[b][1].q) - (porAg[a][0].q + porAg[a][1].q));
+            tb.innerHTML = nombres.length ? nombres.map(n => { const a = porAg[n]; const t = a.reduce((s, x) => ({ n: s.n + x.n, q: s.q + x.q }), { n: 0, q: 0 }); return `<tr><td><b>${esc(n)}</b></td>${celCant(a[0].n, a[0].q)}${celCant(a[1].n, a[1].q)}${celCant(a[2].n, a[2].q, a[2].n ? "tarde" : "")}${celCant(t.n, t.q)}</tr>`; }).join("") : `<tr><td colspan="5" class="vacio">No hay dinero pendiente.</td></tr>`;
+            const T = tot.reduce((s, x) => ({ n: s.n + x.n, q: s.q + x.q }), { n: 0, q: 0 });
+            document.getElementById("pie-edad").innerHTML = nombres.length > 1 ? `<tr><td>Total</td>${celCant(tot[0].n, tot[0].q)}${celCant(tot[1].n, tot[1].q)}${celCant(tot[2].n, tot[2].q)}${celCant(T.n, T.q)}</tr>` : "";
+            // Fechas ofrecidas al cliente que ya pasaron sin cobrarse.
+            const hoy = hoyISOlocal();
+            const venc = abiertas.filter(d => d.prioridad?.fecha_ofrecida === "SI" && d.prioridad?.fecha_establecida && d.prioridad.fecha_establecida < hoy).sort((a, b) => a.prioridad.fecha_establecida.localeCompare(b.prioridad.fecha_establecida));
+            const dias = (iso) => Math.round((new Date(hoy + "T00:00:00") - new Date(iso + "T00:00:00")) / 864e5);
+            document.getElementById("fechas-vencidas").innerHTML = venc.length ? `<h4><i class="fas fa-calendar-xmark" style="color:var(--rojo);"></i> Fecha ofrecida al cliente que ya pasó (${venc.length})</h4><ul>${venc.slice(0, 15).map(d => { const n = dias(d.prioridad.fecha_establecida); return `<li><div><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` <span class="muted">· Orden ${esc(ordenDe(d))}</span>` : ""}<div class="muted" style="font-size:13px;">La tiene: ${esc(d.agente || "—")}</div></div><div>Ofrecida para ${esc(fechaCorta(d.prioridad.fecha_establecida))}<div class="atraso">hace ${n} ${n === 1 ? "día" : "días"}</div></div><b class="num">${esc(qMoneda(d.total))}</b><button class="btn btn-outline btn-sm" onclick="abrirVisor(${js(d.id)})">Ver</button></li>`; }).join("")}</ul>${venc.length > 15 ? `<p class="muted" style="font-size:13px;">Y ${venc.length - 15} más.</p>` : ""}` : `<p class="muted" style="font-size:13px; margin:12px 0 0;"><i class="fas fa-calendar-check" style="color:var(--verde);"></i> No hay fechas ofrecidas vencidas.</p>`;
+        }
+
+        // 4. Conversión por quien envió y motivos por los que no se cobró.
+        function pintarConversion() {
+            const tb = document.getElementById("lista-conversion"); if (!tb) return;
+            const { fA, enRango, texto } = filtrosDash();
+            document.getElementById("conv-rango").innerText = `Enviadas en el periodo · ${texto}`;
+            const filas = {}; const motivos = {};
+            window.allDashboardData.forEach(d => {
+                if (!fueEnviada(d) || !enRango(enviadoEn(d))) return;
+                const quien = d.enviado_por || d.agente || "Sin agente"; if (fA !== "TODOS" && quien !== fA) return;
+                const f = (filas[quien] = filas[quien] || { env: 0, cob: 0, proc: 0, sin: 0, anu: 0, qCob: 0, qNo: 0 });
+                const m = motorDe(d.estatus), t = Number(d.total) || 0; f.env++;
+                if (m === "EXITO") { f.cob++; f.qCob += t; }
+                else if (m === "CERRADO") { f.sin++; f.qNo += t; const k = "Sin cobro|" + (String(d.motivo_cierre || "").trim() || "Sin motivo"); motivos[k] = motivos[k] || { n: 0, q: 0 }; motivos[k].n++; motivos[k].q += t; }
+                else if (d.estatus === "ANULADO") { f.anu++; f.qNo += t; const k = "Anulada|" + (String(d.motivo_anulacion || "").trim() || "Sin motivo"); motivos[k] = motivos[k] || { n: 0, q: 0 }; motivos[k].n++; motivos[k].q += t; }
+                else f.proc++;
+            });
+            const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+            const nombres = Object.keys(filas).sort((a, b) => filas[b].env - filas[a].env || a.localeCompare(b));
+            const c = (v) => `<td class="num">${v ? v.toLocaleString("es-GT") : '<span class="muted">0</span>'}</td>`;
+            const conv = (f) => `<td class="num"><b>${pct(f.cob, f.env)}%</b></td>`;
+            const fila = (n, f) => `<tr><td><b>${esc(n)}</b></td>${c(f.env)}${c(f.cob)}${c(f.proc)}${c(f.sin)}${c(f.anu)}${conv(f)}<td class="num">${esc(qMoneda(f.qCob))}</td><td class="num">${f.qNo ? esc(qMoneda(f.qNo)) : '<span class="muted">Q 0.00</span>'}</td></tr>`;
+            tb.innerHTML = nombres.length ? nombres.map(n => fila(n, filas[n])).join("") : `<tr><td colspan="9" class="vacio">No se enviaron cobros en este periodo.</td></tr>`;
+            const T = nombres.reduce((s, n) => { Object.keys(s).forEach(k => s[k] += filas[n][k]); return s; }, { env: 0, cob: 0, proc: 0, sin: 0, anu: 0, qCob: 0, qNo: 0 });
+            document.getElementById("pie-conversion").innerHTML = nombres.length > 1 ? fila("Total", T).replace("<b>Total</b>", "Total") : "";
+            const lista = Object.entries(motivos).sort((a, b) => b[1].n - a[1].n || b[1].q - a[1].q).slice(0, 8); const max = lista[0]?.[1].n || 1;
+            document.getElementById("motivos-nc").innerHTML = lista.length ? `<h4><i class="fas fa-circle-xmark" style="color:var(--texto-2);"></i> Por qué no se cobró</h4><ul class="barras">${lista.map(([k, v]) => { const [tipo, m] = k.split("|"); return `<li><span>${esc(m)}<span class="tipo">${esc(tipo)}</span></span><span class="barra" style="--c:${tipo === "Anulada" ? "var(--rojo)" : "#5B4A99"};"><i style="width:${Math.max(4, v.n / max * 100)}%"></i></span><span class="num">${v.n} · ${esc(qMoneda(v.q))}</span></li>`; }).join("")}</ul>` : "";
+        }
+
+        // 1. Calidad de captura: solicitudes que hubo que corregir, reenviar o que rebotaron, por quien las ingresó.
+        const ETQ_CAMPO = { "cliente.correo": "Correo", correo: "Correo", "cliente.tel": "Teléfono", tel: "Teléfono", "cliente.contacto": "Nombre", contacto: "Nombre", "cliente.dir": "Dirección", dir: "Dirección", "cliente.nit": "NIT", nit: "NIT", "cliente.obs_tec": "Para técnico", obs_tec: "Para técnico", "facturacion.nombre": "Datos de factura", "facturacion.nit": "Datos de factura", pago_link: "Link de pago" };
+        const etqCampo = (c) => String(c).startsWith("pago_links") ? "Link de pago" : (ETQ_CAMPO[c] || "");
+        function problemasDe(d) {
+            const campos = []; const motivos = [];
+            (d.cambios_cliente || []).forEach(r => { const cs = (r.cambios || []).map(x => etqCampo(x.campo)).filter(Boolean); if (cs.length) { campos.push(...cs); if (r.motivo) motivos.push(r.motivo); } });
+            let reenvios = 0;
+            (d.historial_respuestas || []).forEach(h => { const m = String(h.mensaje || ""); if (m.startsWith("✉️ Solicitud reenviada")) { reenvios++; if (m.includes("(antes:")) campos.push("Correo"); const mm = m.match(/Motivo: (.+)/); if (mm) motivos.push(mm[1].trim()); } });
+            const rebote = !!d.rebote || motorDe(d.estatus) === "ERROR" || (d.historial_respuestas || []).some(h => String(h.mensaje || "").includes("rebotó"));
+            return { corregida: campos.length > 0 && (d.cambios_cliente || []).some(r => (r.cambios || []).some(x => etqCampo(x.campo))), reenvios, rebote, campos, motivos };
+        }
+        function pintarCalidad() {
+            const tb = document.getElementById("lista-calidad"); if (!tb) return;
+            const { fA, enRango, texto } = filtrosDash();
+            document.getElementById("cal-rango").innerText = `Enviadas en el periodo · ${texto}`;
+            const filas = {}; const motivos = {};
+            window.allDashboardData.forEach(d => {
+                if (!fueEnviada(d) || !enRango(enviadoEn(d))) return;
+                const quien = creadorDe(d) || d.agente || "Sin agente"; if (fA !== "TODOS" && quien !== fA) return;
+                const f = (filas[quien] = filas[quien] || { env: 0, corr: 0, reenv: 0, reb: 0, alguno: 0, campos: {} });
+                const p = problemasDe(d); f.env++;
+                if (p.corregida) f.corr++; if (p.reenvios) f.reenv++; if (p.rebote) f.reb++;
+                if (p.corregida || p.reenvios || p.rebote) f.alguno++;
+                [...new Set(p.campos)].forEach(c => f.campos[c] = (f.campos[c] || 0) + 1);
+                [...new Set(p.motivos)].forEach(m => motivos[m] = (motivos[m] || 0) + 1);
+            });
+            const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+            const nombres = Object.keys(filas).sort((a, b) => pct(filas[b].alguno, filas[b].env) - pct(filas[a].alguno, filas[a].env) || filas[b].env - filas[a].env);
+            const c = (v) => `<td class="num">${v ? v.toLocaleString("es-GT") : '<span class="muted">0</span>'}</td>`;
+            const barra = (f) => { const p = pct(f.alguno, f.env); return `<td><div class="pct" style="--c:${p >= 20 ? "var(--rojo)" : p >= 10 ? "var(--ambar, #B7791F)" : "var(--verde)"};"><span class="barra"><i style="width:${p}%"></i></span><b>${p}%</b></div></td>`; };
+            const chips = (f) => { const l = Object.entries(f.campos).sort((a, b) => b[1] - a[1]).slice(0, 3); return `<td>${l.length ? `<div class="chips-campo">${l.map(([k, v]) => `<span>${esc(k)} · ${v}</span>`).join("")}</div>` : '<span class="muted">—</span>'}</td>`; };
+            tb.innerHTML = nombres.length ? nombres.map(n => { const f = filas[n]; return `<tr><td><b>${esc(n)}</b></td>${c(f.env)}${c(f.corr)}${c(f.reenv)}${c(f.reb)}${barra(f)}${chips(f)}</tr>`; }).join("") : `<tr><td colspan="7" class="vacio">No se enviaron cobros en este periodo.</td></tr>`;
+            const T = nombres.reduce((s, n) => { ["env", "corr", "reenv", "reb", "alguno"].forEach(k => s[k] += filas[n][k]); Object.entries(filas[n].campos).forEach(([k, v]) => s.campos[k] = (s.campos[k] || 0) + v); return s; }, { env: 0, corr: 0, reenv: 0, reb: 0, alguno: 0, campos: {} });
+            document.getElementById("pie-calidad").innerHTML = nombres.length > 1 ? `<tr><td>Total</td>${c(T.env)}${c(T.corr)}${c(T.reenv)}${c(T.reb)}${barra(T)}${chips(T)}</tr>` : "";
+            const lista = Object.entries(motivos).sort((a, b) => b[1] - a[1]).slice(0, 6); const max = lista[0]?.[1] || 1;
+            document.getElementById("cal-motivos").innerHTML = lista.length ? `<h4><i class="fas fa-pen-to-square" style="color:var(--texto-2);"></i> Motivos de las correcciones y reenvíos</h4><ul class="barras">${lista.map(([m, n]) => `<li><span>${esc(m)}</span><span class="barra" style="--c:var(--ambar, #B7791F);"><i style="width:${Math.max(4, n / max * 100)}%"></i></span><span class="num">${n}</span></li>`).join("")}</ul>` : "";
+        }
+
+        // =====================================================================
         // DASHBOARD
         // =====================================================================
         window.aplicarFiltrosDashboard = () => {
@@ -4168,7 +4438,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
             document.getElementById("kpi-enviados").innerText = envios.length;
             const etP = { hoy: "Hoy", semana: "Esta semana", mes: "Este mes", "mes-anterior": "Mes anterior", todo: "Todo el historial", custom: "Fechas elegidas" }[window.periodoDash] || "";
             document.getElementById("dash-rango").innerText = `${etP}${dI || dF ? ` · ${dI ? dI.toLocaleDateString() : "inicio"} a ${dF ? dF.toLocaleDateString() : "hoy"}` : ""} · ${docs.length} ${docs.length === 1 ? "solicitud creada" : "solicitudes creadas"} en el periodo`;
-            pintarProductividad();
+            pintarProductividad(); pintarAntiguedad(); pintarConversion(); pintarCalidad();
 
             const etiquetas = Object.keys(cE).filter(k => cE[k] > 0); const valores = etiquetas.map(l => cE[l]);
             const BASE = { "ENVIADO": "#0B6E99", "RECIBIDO": "#5BA8C9", "COMPROBANTE RECIBIDO": "#B26F0B", "COMPLETADO": "#1E8A5A", "PAUSADO": "#E0B04B", "ANULADO": "#9AA6B2", "ERROR EN ENVÍO": "#BF3A30" };
