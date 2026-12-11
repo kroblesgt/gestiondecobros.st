@@ -57,7 +57,7 @@ const DOMINIO_LOGIN = "cobros-st.local";
 const ROLES_ADMIN = ["ADMIN", "ADMINISTRADOR"];
 const ESTATUS_BASE_MOTOR = {
   "ENVIADO": "ESPERA", "RECIBIDO": "ESPERA", "ERROR EN ENVÍO": "ERROR", "COMPROBANTE RECIBIDO": "ESPERA",
-  "COMPLETADO": "EXITO", "PAUSADO": "INACTIVO", "ANULADO": "INACTIVO",
+  "COMPLETADO": "EXITO", "PAUSADO": "INACTIVO", "CANCELADO": "INACTIVO", "ANULADO": "INACTIVO",
 };
 const CUENTA_DEFECTO = { banco: "Banco Industrial", tipo: "Monetaria", numero: "099-000577-9", titular: "DISTELSA SERVICIO TECNICO" };
 const MSG_VACIOS = ["Sin mensaje reciente", "[Respuesta vacía o sin texto detectado]", "[Texto vacío]"];
@@ -489,7 +489,7 @@ exports.enviarCorreoCobro = onCall({ secrets: [MAKE_WEBHOOK_ENVIO, MAKE_TOKEN] }
   const correoAnterior = String(d.cliente?.correo || "").trim();
   const correo = esReenvio ? String(request.data.correo || "").trim() : correoAnterior;
   if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(correo)) throw new HttpsError(esReenvio ? "invalid-argument" : "failed-precondition", esReenvio ? "El correo nuevo no es válido." : "La solicitud no tiene un correo válido.");
-  if (esReenvio && ["ANULADO", "PAUSADO"].includes(d.estatus)) throw new HttpsError("failed-precondition", "Esta solicitud está pausada o anulada; no se puede reenviar.");
+  if (esReenvio && ["ANULADO", "CANCELADO", "PAUSADO"].includes(d.estatus)) throw new HttpsError("failed-precondition", "Esta solicitud está pausada, cancelada o anulada; no se puede reenviar.");
   const motivoReenvio = String(request.data.motivo || "").trim().slice(0, 120);
 
   const [perfilSnap, generalSnap] = await Promise.all([db.doc(`Usuarios/${t.loginId}`).get(), db.doc("Configuracion/General").get()]);
@@ -777,6 +777,8 @@ function armarResumen(cobros, catalogos, cfg, ahora = new Date()) {
   const qCob = cob.reduce((s, d) => s + (Number(d.total) || 0), 0);
   const sin = lista.filter((d) => motor(d) === "CERRADO" && hoy(toDate(d.cerrado_en)));
   const anu = lista.filter((d) => d.estatus === "ANULADO" && hoy(toDate(d.fecha_actualizacion)));
+  const can = lista.filter((d) => d.estatus === "CANCELADO" && hoy(toDate(d.cancelado_en) || toDate(d.fecha_actualizacion)));
+  const qCan = can.reduce((s, d) => s + (Number(d.total) || 0), 0);
   const abiertas = lista.filter(abierta);
   const edad = (d) => { const f = enviado(d); const h = f ? (ahora - f) / 36e5 : 0; return h < 24 ? 0 : h < 72 ? 1 : 2; };
   const tramos = [0, 1, 2].map((i) => { const x = abiertas.filter((d) => edad(d) === i); return { n: x.length, q: x.reduce((s, d) => s + (Number(d.total) || 0), 0) }; });
@@ -789,7 +791,8 @@ function armarResumen(cobros, catalogos, cfg, ahora = new Date()) {
     bloque("Lo de hoy", [
       `Cobros enviados: ${env.length}${env.length ? ` (correo ${porCanal("Correo")}, WhatsApp ${porCanal("WhatsApp")})` : ""}`,
       `Cobrados: ${cob.length}${cob.length ? ` por ${qGT(qCob)}` : ""}`,
-      `Cerrados sin cobro: ${sin.length} · Anulados: ${anu.length}`,
+      `Cancelados por el cliente: ${can.length}${can.length ? ` (dinero perdido ${qGT(qCan)})` : ""}`,
+      `Cerrados sin cobro: ${sin.length} · Anulados por error: ${anu.length}`,
     ]);
   }
   if (sec.pendiente) {
