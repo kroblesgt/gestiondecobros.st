@@ -1044,11 +1044,11 @@
                 <div class="barra-filtros">
                     <div class="search-input-wrapper">
                         <i class="fas fa-search"></i>
-                        <input type="search" id="buscador-tickets" class="search-input-dynamic" placeholder="Buscar por orden, cliente, NIT, teléfono o agente" oninput="aplicarFiltroSeguimientos(window.filtroActualSeguimiento || 'TODOS', null)" aria-label="Buscar solicitudes">
+                        <input type="search" id="buscador-tickets" class="search-input-dynamic" placeholder="Buscar por orden, cliente, NIT, teléfono o asesor" oninput="aplicarFiltroSeguimientos(window.filtroActualSeguimiento || 'TODOS', null)" aria-label="Buscar solicitudes">
                     </div>
-                    <select id="filtro-vista-equipo" onchange="aplicarFiltroSeguimientos(window.filtroActualSeguimiento || 'TODOS', null)" style="width:auto;" aria-label="Qué solicitudes ver">
-                        <option value="MIS_SOLICITUDES">Mis solicitudes</option>
+                    <select id="filtro-vista-equipo" onchange="try { localStorage.setItem('cobros_vista_seg_' + window.userId, this.value); } catch (e) {} aplicarFiltroSeguimientos(window.filtroActualSeguimiento || 'TODOS', null)" style="width:auto;" aria-label="Qué solicitudes ver">
                         <option value="EQUIPO">Todo el equipo</option>
+                        <option value="MIS_SOLICITUDES">Mis solicitudes (envié o tengo)</option>
                     </select>
                     <details class="custom-dropdown cols-seg" id="det-cols-seg">
                         <summary><span><i class="fas fa-table-columns" style="color:var(--azul); margin-right:6px;"></i>Columnas</span><i class="fas fa-chevron-down" style="font-size:12px; color:var(--texto-3);"></i></summary>
@@ -1084,7 +1084,7 @@
                                 <div id="contenedor-chk-estatus"></div>
                             </details>
                         </div>
-                        <div class="input-group"><label for="seg-filtro-agente">Agente</label><select id="seg-filtro-agente" onchange="aplicarFiltroSeguimientos(window.filtroActualSeguimiento, null)"><option value="TODOS">Todos</option></select></div>
+                        <div class="input-group"><label for="seg-filtro-agente">Agente</label><select id="seg-filtro-agente" onchange="aplicarFiltroSeguimientos(window.filtroActualSeguimiento, null)"><option value="TODOS">Todos</option></select><small class="muted" style="font-size:12px;">Quien envió o quien la tiene</small></div>
                     </div>
                 </details>
 
@@ -1149,7 +1149,7 @@
                 <div class="card tabla-card">
                     <div class="table-responsive">
                         <table class="tabla-rev tabla-movil">
-                            <thead><tr><th style="padding-left:18px;">Orden</th><th>Enviada</th><th>Ingresó</th><th>La tiene</th><th>Cliente</th><th style="text-align:right;">Total</th><th>Última anotación</th><th>Registrar</th></tr></thead>
+                            <thead><tr><th style="padding-left:18px;">Orden</th><th>Enviada</th><th>Envió</th><th>La tiene</th><th>Cliente</th><th style="text-align:right;">Total</th><th>Última anotación</th><th>Registrar</th></tr></thead>
                             <tbody id="lista-revision"></tbody>
                         </table>
                     </div>
@@ -1224,7 +1224,7 @@
                     </div>
                     <div class="card ancho" data-w="calidad">
                         <div class="bloque-cab"><h3 class="card-titulo">Calidad de captura por agente</h3><span class="muted bloque-nota" id="cal-rango"></span></div>
-                        <div class="table-responsive"><table class="tabla-prod"><thead><tr><th>Ingresó</th><th class="num">Enviadas</th><th class="num">Datos corregidos</th><th class="num">Reenviadas</th><th class="num">Rebote o error</th><th class="num">Anuladas por error</th><th>Con algún problema</th><th>Lo que más se corrige</th></tr></thead><tbody id="lista-calidad"></tbody><tfoot id="pie-calidad"></tfoot></table></div>
+                        <div class="table-responsive"><table class="tabla-prod"><thead><tr><th>Envió</th><th class="num">Enviadas</th><th class="num">Datos corregidos</th><th class="num">Reenviadas</th><th class="num">Rebote o error</th><th class="num">Anuladas por error</th><th>Con algún problema</th><th>Lo que más se corrige</th></tr></thead><tbody id="lista-calidad"></tbody><tfoot id="pie-calidad"></tfoot></table></div>
                         <div class="motivos-nc" id="cal-motivos"></div>
                     </div>
                     <div id="card-consumo-make" class="card ancho" data-w="make" style="display:none;">
@@ -2031,8 +2031,10 @@
                 document.getElementById("panel-enviar-aviso").style.display = "none"; document.getElementById("sec-6-grid").style.gridTemplateColumns = "1fr"; document.getElementById("titulo-historial-aviso").innerText = "Avisos recibidos"; document.getElementById("filtro-avisos-container").style.display = "none";
             } else {
                 document.getElementById("panel-enviar-aviso").style.display = "block"; document.getElementById("sec-6-grid").style.gridTemplateColumns = ""; document.getElementById("titulo-historial-aviso").innerText = "Historial de avisos"; document.getElementById("filtro-avisos-container").style.display = "block";
-                document.getElementById("filtro-vista-equipo").value = "EQUIPO";
+
             }
+            // Seguimientos muestra a todo el equipo por defecto; se recuerda si la persona prefiere "Mis solicitudes".
+            { let v = "EQUIPO"; try { v = localStorage.getItem("cobros_vista_seg_" + window.userId) || "EQUIPO"; } catch (e) {} document.getElementById("filtro-vista-equipo").value = v === "MIS_SOLICITUDES" ? v : "EQUIPO"; }
             window.permisosUsuario = perms; const permisosArray = perms.split(",");
             document.querySelectorAll(".nav-item").forEach(item => { const id = item.id.replace("nav-", ""); item.style.display = (perms === "ALL" || permisosArray.includes(id)) ? "flex" : "none"; });
             // Oculta el título "Administración" si el rol no tiene ninguna de esas pantallas.
@@ -3098,10 +3100,10 @@
             let opcionesEstatus = catalogo.map(e => `<option value="${esc(e)}" ${d.estatus === e ? "selected" : ""}>${iconoMotor[motorDe(e)] || ""} ${esc(e)}</option>`).join("");
             if (!catalogo.includes(d.estatus)) opcionesEstatus += `<option value="${esc(d.estatus)}" selected>${esc(d.estatus)} (ya no existe)</option>`;
             const asignacion = modoRev
-                ? `<div class="asignacion"><div class="input-group"><label for="v-nuevo-estatus">Estatus</label><select id="v-nuevo-estatus">${opcionesEstatus}</select></div><div class="input-group"><label>La tiene</label><b>${esc(d.agente || "Sin asignar")}</b><small class="muted ingreso">Ingresó: ${esc(creadorDe(d))}</small></div><button class="btn btn-primary" onclick="guardarEstatus(${js(id)})"><i class="fas fa-check"></i> Cambiar estatus</button></div>`
+                ? `<div class="asignacion"><div class="input-group"><label for="v-nuevo-estatus">Estatus</label><select id="v-nuevo-estatus">${opcionesEstatus}</select></div><div class="input-group"><label>La tiene</label><b>${esc(d.agente || "Sin asignar")}</b><small class="muted ingreso">Envió: ${esc(creadorDe(d))}</small></div><button class="btn btn-primary" onclick="guardarEstatus(${js(id)})"><i class="fas fa-check"></i> Cambiar estatus</button></div>`
                 : esLectura
-                ? `<div class="bloque"><h4>Asignación</h4>${dato("Ingresó", esc(creadorDe(d)))}${dato("La tiene", esc(d.agente || "Sin asignar"))}${dato("Campaña", esc(d.campaña || "—"))}</div>`
-                : `<div class="asignacion"><div class="input-group"><label for="v-nuevo-estatus">Estatus</label><select id="v-nuevo-estatus">${opcionesEstatus}</select></div><div class="input-group"><label${esLiderOAdmin() ? ' for="v-nuevo-agente"' : ""}>La tiene</label>${selectorAgenteHTML}<small class="muted ingreso">Ingresó: ${esc(creadorDe(d))}</small></div><button class="btn btn-primary" onclick="guardarEstatus(${js(id)})"><i class="fas fa-check"></i> Aplicar cambios</button></div>`;
+                ? `<div class="bloque"><h4>Asignación</h4>${dato("Envió", esc(creadorDe(d)))}${dato("La tiene", esc(d.agente || "Sin asignar"))}${dato("Campaña", esc(d.campaña || "—"))}</div>`
+                : `<div class="asignacion"><div class="input-group"><label for="v-nuevo-estatus">Estatus</label><select id="v-nuevo-estatus">${opcionesEstatus}</select></div><div class="input-group"><label${esLiderOAdmin() ? ' for="v-nuevo-agente"' : ""}>La tiene</label>${selectorAgenteHTML}<small class="muted ingreso">Envió: ${esc(creadorDe(d))}</small></div><button class="btn btn-primary" onclick="guardarEstatus(${js(id)})"><i class="fas fa-check"></i> Aplicar cambios</button></div>`;
 
             const bloqueEnvio = constanciaEnvio(d, esLectura);
             const bloqueLlamada = (modoRev || !esLectura) && ["ESPERA", "ERROR"].includes(motorDe(d.estatus)) && d.estatus !== "COMPROBANTE RECIBIDO" ? `<div class="bloque bloque-llamada"><button class="btn btn-outline btn-sm" onclick="registrarLlamada(${js(id)})"><i class="fas fa-phone"></i> Registrar llamada de seguimiento</button>${resumenLlamadas(d) ? `<p class="ayuda" style="margin-top:6px;">${esc(resumenLlamadas(d))}</p>` : ""}</div>` : "";
@@ -3733,20 +3735,21 @@
                 d.temp_sla = !["EXITO", "CERRADO", "INACTIVO", "ERROR"].includes(motor) && horasSinActividad > sla;
             });
             const tB = (document.getElementById("buscador-tickets")?.value || "").toLowerCase().trim();
-            if (tB) data = data.filter(d => [d.ticket, d.orden_servicio, d.cliente?.nit, d.cliente?.contacto, d.cliente?.tel, d.cliente?.correo, d.agente].some(v => String(v || "").toLowerCase().includes(tB)));
+            if (tB) data = data.filter(d => [d.ticket, d.orden_servicio, d.cliente?.nit, d.cliente?.contacto, d.cliente?.tel, d.cliente?.correo, d.agente, creadorDe(d)].some(v => String(v || "").toLowerCase().includes(tB)));
             const fI = document.getElementById("seg-filtro-inicio")?.value || ""; const fF = document.getElementById("seg-filtro-fin")?.value || ""; const fA = document.getElementById("seg-filtro-agente")?.value || "TODOS";
             const checks = document.querySelectorAll(".chk-est-item"); let eS = ["TODOS"];
             if (checks.length > 0) { const sel = Array.from(checks).filter(c => c.checked).map(c => c.value); if (sel.length !== checks.length && sel.length !== 0) eS = sel; }
             const dI = fI ? new Date(fI + "T00:00:00") : null; const dF = fF ? new Date(fF + "T23:59:59.999") : null;
             data = data.filter(d => {
                 if (!eS.includes("TODOS") && !eS.includes(d.estatus)) return false;
-                if (fA !== "TODOS" && d.agente !== fA) return false;
+                if (fA !== "TODOS" && d.agente !== fA && creadorDe(d) !== fA) return false;
                 const f = d.fechaFormateada || new Date(0);
                 if (dI && f < dI) return false; if (dF && f > dF) return false;
                 return true;
             });
-            const vista = document.getElementById("filtro-vista-equipo")?.value || "MIS_SOLICITUDES";
-            if (vista === "MIS_SOLICITUDES") data = data.filter(esMiSolicitud);
+            const vista = document.getElementById("filtro-vista-equipo")?.value || "EQUIPO";
+            const yo = (window.userName || "").toLowerCase().trim();
+            if (vista === "MIS_SOLICITUDES") data = data.filter(d => esMiSolicitud(d) || String(creadorDe(d)).toLowerCase().trim() === yo);
 
             // Abiertas / Cerradas / Todas, con contadores según los demás filtros.
             const abiertas = data.filter(d => !esCerrada(d)); const nCerradas = data.length - abiertas.length;
@@ -3782,7 +3785,8 @@
                 else if (d.temp_alerta === "ATRASO") icA = `<i class="fas fa-clock alerta-ico" style="color:var(--rojo);" title="Sin actividad por más de ${window.configSistema?.sla_horas || 24} horas"></i>`;
                 else if (d.temp_alerta === "COMPROBANTE") icA = '<i class="fas fa-file-invoice-dollar alerta-ico" style="color:var(--ambar);" title="Comprobante recibido: revisar"></i>';
                 else if (d.temp_alerta === "NUEVA_RESPUESTA") icA = '<i class="fas fa-envelope alerta-ico" style="color:var(--verde);" title="El cliente respondió"></i>';
-                const fechaH = d.fechaFormateada ? `${esc(d.fechaFormateada.toLocaleDateString())}<small>${esc(d.fechaFormateada.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))} · ${esc(d.agente || "Sin agente")}</small>` : "—";
+                const verEnvio = (window.prefs?.seguimientos?.columnas || []).includes("envio_por");
+                const fechaH = d.fechaFormateada ? `${esc(d.fechaFormateada.toLocaleDateString())}<small>${esc(d.fechaFormateada.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))} ${verEnvio ? "" : ` · Envió ${esc(creadorDe(d))}`}</small>` : "—";
                 const ultMsg = d.ultimo_mensaje_cliente && !MSG_VACIOS.includes(d.ultimo_mensaje_cliente) ? d.ultimo_mensaje_cliente : "";
                 const mC = ultMsg ? `<div class="seg-msg" title="${esc(ultMsg)}">${esc(ultMsg).replace(/https?:\/\/[^\s<]+/g, "📎 adjunto")}</div>` : '<span style="color:var(--texto-3);">—</span>';
                 const nComp = comprobantesDe(d).length;
@@ -3806,7 +3810,8 @@
                     orden: `<td>${d.orden_servicio ? `<b class="num">${esc(d.orden_servicio)}</b>` : '<span style="color:var(--texto-3);">—</span>'}</td>`,
                     cliente: `<td class="seg-cliente"><b>${esc(d.cliente?.contacto || "Sin nombre")}</b>${icT}<small>NIT ${esc(d.cliente?.nit || "C/F")}${colOn("total") ? "" : ` · <span class="num">Q ${fmtQ(d.total)}</span>`}</small></td>`,
                     total: `<td class="num" style="text-align:right; font-weight:600; white-space:nowrap;">Q ${fmtQ(d.total)}</td>`,
-                    agente: `<td>${esc(d.agente || "Sin agente")}</td>`,
+                    envio_por: `<td>${esc(creadorDe(d))}</td>`,
+                    agente: `<td>${d.agente && d.agente !== creadorDe(d) ? `<b>${esc(d.agente)}</b>` : esc(d.agente || "Sin asignar")}</td>`,
                     canal: `<td>${canal === "WhatsApp" ? '<i class="fab fa-whatsapp" style="color:#178a43;"></i> WhatsApp' : canal === "Correo" ? '<i class="fas fa-envelope" style="color:var(--azul);"></i> Correo' : esc(canal || "—")}</td>`,
                     estatus: `<td><div style="display:flex; align-items:center; gap:8px;">${badgeEstatus(d.estatus)} ${icA}</div>${pasosHTML(d.temp_etapa || etapaSeg(d))}${mT}</td>`,
                     mensaje: `<td>${mC}</td>`,
@@ -4130,7 +4135,7 @@
         const WIDGETS_BLOQUE = [["g-estatus", "Gráfica: solicitudes por estatus"], ["g-agentes", "Gráfica: monto por agente"], ["g-envios", "Gráfica: cobros enviados por día"], ["productividad", "Tabla: productividad del equipo"], ["antiguedad", "Dinero pendiente por antigüedad"], ["conversion", "Conversión y motivos de no cobro"], ["calidad", "Calidad de captura por agente"], ["make", "Uso de Make (solo administrador)"]];
         const PREF_DEFECTO = {
             dashboard: { periodo: "mes", kpis: ["abiertas", "enviados", "monto", "espera", "completadas"], kpis_orden: WIDGETS_KPI.map(w => w[0]), bloques: ["g-estatus", "g-agentes", "g-envios", "productividad", "antiguedad", "conversion", "calidad", "make"], bloques_orden: WIDGETS_BLOQUE.map(w => w[0]), bloques_conocidos: WIDGETS_BLOQUE.map(w => w[0]) },
-            seguimientos: { columnas: ["creada", "cliente", "estatus", "mensaje", "adjuntos"] },
+            seguimientos: { columnas: ["creada", "cliente", "envio_por", "agente", "estatus", "mensaje", "adjuntos"], columnas_conocidas: ["creada", "cliente", "total", "envio_por", "agente", "canal", "estatus", "mensaje", "adjuntos", "actividad", "fecha_ofrecida"] },
             plantillas: []
         };
         window.prefs = JSON.parse(JSON.stringify(PREF_DEFECTO));
@@ -4152,6 +4157,11 @@
             const nuevos = WIDGETS_BLOQUE.map(w => w[0]).filter(id => !conocidos.includes(id));
             if (nuevos.length) d.dashboard.bloques = [...new Set([...(d.dashboard.bloques || []), ...nuevos])];
             d.dashboard.bloques_conocidos = WIDGETS_BLOQUE.map(w => w[0]);
+            // Columnas nuevas de Seguimientos ("Envió" y "La tiene"): se muestran una vez a quien ya tenía sus columnas guardadas.
+            const colsConocidas = p?.seguimientos?.columnas_conocidas || ["creada", "cliente", "total", "canal", "estatus", "mensaje", "adjuntos", "actividad", "fecha_ofrecida"];
+            const colsNuevas = COLUMNAS_SEG.map(c => c[0]).filter(c => !colsConocidas.includes(c));
+            if (colsNuevas.length) { const cols = [...(d.seguimientos.columnas || [])]; colsNuevas.forEach(c => { if (!cols.includes(c)) { const i = cols.indexOf("cliente"); cols.splice(i >= 0 ? i + 1 + cols.slice(i + 1).filter(x => colsNuevas.includes(x)).length : cols.length, 0, c); } }); d.seguimientos.columnas = cols; }
+            d.seguimientos.columnas_conocidas = COLUMNAS_SEG.map(c => c[0]);
             window.prefs = d;
             aplicarLayoutDashboard(); elegirPeriodo(d.dashboard.periodo || "mes", true); pintarColumnasSeg(); window.pintarMisPlantillas?.();
         }
@@ -4221,7 +4231,7 @@
         };
 
         // ---- Seguimientos: columnas visibles ----
-        const COLUMNAS_SEG = [["creada", "Creada"], ["cliente", "Cliente"], ["total", "Total"], ["agente", "Agente"], ["canal", "Canal de envío"], ["estatus", "Estatus"], ["mensaje", "Último mensaje"], ["adjuntos", "Adjuntos"], ["actividad", "Última actividad"], ["fecha_ofrecida", "Fecha ofrecida"]];
+        const COLUMNAS_SEG = [["creada", "Creada"], ["cliente", "Cliente"], ["total", "Total"], ["envio_por", "Envió"], ["agente", "La tiene"], ["canal", "Canal de envío"], ["estatus", "Estatus"], ["mensaje", "Último mensaje"], ["adjuntos", "Adjuntos"], ["actividad", "Última actividad"], ["fecha_ofrecida", "Fecha ofrecida"]];
         const colOn = (c) => (window.prefs.seguimientos.columnas || []).includes(c);
         function pintarColumnasSeg() {
             const cont = document.getElementById("cols-seg-lista"); if (!cont) return;
@@ -4294,7 +4304,7 @@
                 const reb = fueRebote(d); const f = reb ? new Date(d.rebote.fecha) : enviadoEn(d);
                 const que = reb ? `<span class="badge status-error">Rebotó</span> ${f ? esc(hace(f)) : ""}${d.rebote.por ? ` · marcó ${esc(d.rebote.por)}` : ""}` : `<span class="badge status-error">No se pudo enviar</span> ${f ? esc(hace(f)) : ""}`;
                 const reenviar = correoHabilitado() ? `<button class="btn btn-primary btn-sm" onclick="reenviarSolicitud(${js(d.id)})"><i class="fas fa-paper-plane"></i> Revisar y reenviar</button>` : "";
-                return `<li><div><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` <span class="muted" style="font-size:13px;">· Orden ${esc(ordenDe(d))}</span>` : ""} <span class="muted num" style="font-size:13px;">· Q ${fmtQ(d.total)}</span><div class="pb-correo">${esc(d.cliente?.correo || "sin correo")}</div></div><div class="pb-que">${que}<br>Ingresó: ${esc(creadorDe(d) || d.agente || "—")}</div><div class="pb-acc">${reenviar}<button class="btn btn-outline btn-sm" onclick="abrirVisorRevision(${js(d.id)})" title="Abrir la solicitud">Ver</button></div></li>`;
+                return `<li><div><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` <span class="muted" style="font-size:13px;">· Orden ${esc(ordenDe(d))}</span>` : ""} <span class="muted num" style="font-size:13px;">· Q ${fmtQ(d.total)}</span><div class="pb-correo">${esc(d.cliente?.correo || "sin correo")}</div></div><div class="pb-que">${que}<br>Envió: ${esc(creadorDe(d) || d.agente || "—")}</div><div class="pb-acc">${reenviar}<button class="btn btn-outline btn-sm" onclick="abrirVisorRevision(${js(d.id)})" title="Abrir la solicitud">Ver</button></div></li>`;
             }).join("")}</ul>`;
         }
         // Registrar un rebote: se pega el correo (o el aviso de Outlook) y se marca la solicitud.
@@ -4312,7 +4322,7 @@
             const bloqueo = (d) => motorDe(d.estatus) === "ERROR" && fueRebote(d) ? "Ya está marcada como rebotada." : ESTATUS_SIN_REBOTE[motorDe(d.estatus)] || "";
             const primera = cand.findIndex(d => !bloqueo(d));
             const elegido = await new Promise((resolve) => {
-                const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rb-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="rb-titulo">Registrar rebote</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="ayuda" style="margin:0 0 12px;">${cand.length > 1 ? "Elige la solicitud cuyo correo rebotó." : "Esta es la solicitud enviada a ese correo."} Quedará en “Correos con problema” para corregir el correo y reenviarla${cand.some(d => d.agente) ? ", y se le avisa al agente" : ""}.</p>${cand.map((d, i) => { const b = bloqueo(d); const env = enviadoEn(d); return `<label class="rb-opcion${b ? " bloqueada" : ""}"><input type="radio" name="rb-sol" value="${esc(d.id)}"${b ? " disabled" : ""}${i === primera ? " checked" : ""}><span><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` · Orden ${esc(ordenDe(d))}` : ""} · Q ${fmtQ(d.total)}<small>${esc(d.cliente?.correo || "")} · ${env ? "Enviada " + esc(fmtFecha(env)) : "Sin fecha de envío"} · Ingresó: ${esc(creadorDe(d) || d.agente || "—")} · ${esc(d.estatus)}</small>${b ? `<small>${esc(b)}</small>` : ""}</span></label>`; }).join("")}</div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-danger" data-r="1"${primera < 0 ? " disabled" : ""}><i class="fas fa-triangle-exclamation"></i> Marcar como rebotado</button></div></div>`);
+                const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rb-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="rb-titulo">Registrar rebote</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p class="ayuda" style="margin:0 0 12px;">${cand.length > 1 ? "Elige la solicitud cuyo correo rebotó." : "Esta es la solicitud enviada a ese correo."} Quedará en “Correos con problema” para corregir el correo y reenviarla${cand.some(d => d.agente) ? ", y se le avisa al agente" : ""}.</p>${cand.map((d, i) => { const b = bloqueo(d); const env = enviadoEn(d); return `<label class="rb-opcion${b ? " bloqueada" : ""}"><input type="radio" name="rb-sol" value="${esc(d.id)}"${b ? " disabled" : ""}${i === primera ? " checked" : ""}><span><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` · Orden ${esc(ordenDe(d))}` : ""} · Q ${fmtQ(d.total)}<small>${esc(d.cliente?.correo || "")} · ${env ? "Enviada " + esc(fmtFecha(env)) : "Sin fecha de envío"} · Envió: ${esc(creadorDe(d) || d.agente || "—")} · ${esc(d.estatus)}</small>${b ? `<small>${esc(b)}</small>` : ""}</span></label>`; }).join("")}</div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Cancelar</button><button class="btn btn-danger" data-r="1"${primera < 0 ? " disabled" : ""}><i class="fas fa-triangle-exclamation"></i> Marcar como rebotado</button></div></div>`);
                 const fin = (v) => { cerrar(); resolve(v); };
                 ov.addEventListener("cerrar", () => fin(null));
                 ov.addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (e.target === ov || (b && b.dataset.r === "0")) return fin(null); if (!b) return; const r = ov.querySelector("input[name=rb-sol]:checked"); if (!r) return mostrarToast("Elige una solicitud.", "warning"); fin(r.value); });
