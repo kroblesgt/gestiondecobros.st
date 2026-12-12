@@ -70,11 +70,12 @@ const esAdminRol = (rol) => ROLES_ADMIN.includes(String(rol || "").toUpperCase()
 const toDate = (v) => { if (!v) return null; if (typeof v.toDate === "function") return v.toDate(); const d = new Date(v); return isNaN(d) ? null : d; };
 const ID_VALIDO = /^[A-Za-z0-9._-]{2,64}$/;
 
+// Los estatus base tienen comportamiento fijo, sin importar su categoría (igual que en la app).
 function motorDe(estatus, catalogos) {
+  if (ESTATUS_BASE_MOTOR[estatus]) return ESTATUS_BASE_MOTOR[estatus];
   const cat = catalogos?.estatus_categorias?.[estatus];
   const comp = catalogos?.categorias_comportamiento || {};
   if (cat && comp[cat]) return comp[cat];
-  if (ESTATUS_BASE_MOTOR[estatus]) return ESTATUS_BASE_MOTOR[estatus];
   return comp["General"] || "ESPERA";
 }
 
