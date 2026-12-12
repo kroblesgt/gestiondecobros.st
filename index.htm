@@ -582,6 +582,13 @@
         /* Aviso de historial parcial en Seguimientos */
         .nota-historial { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; font-size: 13px; color: var(--texto-2); border-top: 1px solid var(--linea); background: var(--superficie-2); }
         .nota-historial[hidden] { display: none; }
+        /* Aviso de versión nueva / permisos nuevos */
+        .banner-version { position: fixed; top: calc(var(--topbar-h) + 10px); left: 50%; transform: translateX(-50%); z-index: 3500; width: min(600px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; background: var(--ink); color: #fff; border-radius: var(--radio); box-shadow: var(--sombra-flotante); font-size: 14px; line-height: 1.4; }
+        .banner-version[hidden] { display: none; }
+        .banner-version i { color: #9FD3EA; }
+        .banner-version span { flex: 1; }
+        .banner-version small { display: block; color: #C9D6E2; font-size: 12px; }
+        .banner-version .btn { white-space: nowrap; }
         .rev-aviso { display: flex; gap: 12px; align-items: flex-start; background: var(--superficie); border: 1px solid var(--linea); border-left: 4px solid var(--azul); border-radius: var(--radio); padding: 14px 16px; margin-bottom: 16px; font-size: 14px; color: var(--texto-2); }
         .rev-aviso i { color: var(--azul); margin-top: 3px; }
         .rev-aviso b { color: var(--ink); }
@@ -832,6 +839,7 @@
     <div id="toast-container" role="status" aria-live="polite"></div>
 
     <!-- Visor de solicitud -->
+    <div id="banner-version" class="banner-version" hidden role="status" aria-live="polite"><i class="fas fa-rotate"></i><span><b id="bv-titulo">Hay una versión nueva de la app</b><small id="bv-texto">Se actualizará sola cuando termines lo que estás haciendo.</small></span><button class="btn btn-primary btn-sm" onclick="actualizarAhora()">Actualizar ahora</button></div>
     <div id="modal-visor" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="v-titulo">
         <div class="modal-content">
             <div class="modal-head">
@@ -2059,7 +2067,8 @@
                 cargarPreferencias(perfil.preferencias);
                 setDoc(doc(db, "Usuarios", window.userId), { is_online: true, last_login: new Date().toISOString() }, { merge: true }).catch(() => {});
                 await completarLoginUI();
-                mostrarToast(`¡Bienvenido, ${window.userName}!`, "success");
+                if (window.__volver) mostrarToast(window.__volver.motivo === "perfil" ? "Se aplicaron tus nuevos permisos." : "La app se actualizó a la versión más reciente.", "success");
+                else mostrarToast(`¡Bienvenido, ${window.userName}!`, "success");
             } catch (e) { console.error(e); mostrarToast("No se pudo iniciar la sesión.", "error"); }
         });
 
@@ -2078,19 +2087,120 @@
             }
             // Seguimientos muestra a todo el equipo por defecto; se recuerda si la persona prefiere "Mis solicitudes".
             { let v = "EQUIPO"; try { v = localStorage.getItem("cobros_vista_seg_" + window.userId) || "EQUIPO"; } catch (e) {} document.getElementById("filtro-vista-equipo").value = v === "MIS_SOLICITUDES" ? v : "EQUIPO"; }
-            window.permisosUsuario = perms; const permisosArray = perms.split(",");
-            document.querySelectorAll(".nav-item").forEach(item => { const id = item.id.replace("nav-", ""); item.style.display = (perms === "ALL" || permisosArray.includes(id)) ? "flex" : "none"; });
-            // Oculta el título "Administración" si el rol no tiene ninguna de esas pantallas.
-            const hayAdmin = ["nav-7", "nav-1", "nav-0", "nav-0-1"].some(i => document.getElementById(i).style.display === "flex");
-            document.getElementById("grupo-admin").style.display = hayAdmin ? "block" : "none";
+            aplicarPermisosMenu(perms);
             const primero = Array.from(document.querySelectorAll(".nav-item")).find(n => n.style.display === "flex"); if (primero) primero.click();
+            // Después de una actualización automática, vuelve a la pantalla donde estaba.
+            if (window.__volver) { const nav = document.getElementById(String(window.__volver.sec || "").replace("sec-", "nav-")); if (nav && nav.style.display === "flex") nav.click(); }
             window.abrirAjuste(sessionStorage.getItem("st_ajuste") || "aj-avisos");
 
             const inputInicio = document.getElementById("seg-filtro-inicio");
             if (inputInicio && !inputInicio.value) { const d = new Date(); d.setDate(d.getDate() - 8); inputInicio.value = d.toISOString().split("T")[0]; }
 
             window.solicitarPermisosPush();
-            if (!escuchasIniciadas) { escuchasIniciadas = true; iniciarEscuchas(); }
+            if (!escuchasIniciadas) { escuchasIniciadas = true; iniciarEscuchas(); vigilarMiPerfil(); }
+        }
+
+        function aplicarPermisosMenu(perms) {
+            window.permisosUsuario = perms; const permisosArray = String(perms).split(",");
+            document.querySelectorAll(".nav-item").forEach(item => { const id = item.id.replace("nav-", ""); item.style.display = (perms === "ALL" || permisosArray.includes(id)) ? "flex" : "none"; });
+            // Oculta el título "Administración" si el rol no tiene ninguna de esas pantallas.
+            const hayAdmin = ["nav-7", "nav-1", "nav-0", "nav-0-1"].some(i => document.getElementById(i)?.style.display === "flex");
+            document.getElementById("grupo-admin").style.display = hayAdmin ? "block" : "none";
+        }
+
+        // =====================================================================
+        // ACTUALIZACIÓN AUTOMÁTICA (sin F5)
+        // 1) Versión nueva publicada: la app se recarga sola cuando nadie está a medio llenar algo.
+        // 2) Cambian los permisos del rol: el menú se ajusta al momento.
+        // 3) Cambian el rol, las campañas o el nombre del usuario: se recarga sola para aplicarlos.
+        // Los datos (solicitudes, ajustes, avisos) ya se actualizan en vivo.
+        // =====================================================================
+        try { window.__volver = JSON.parse(sessionStorage.getItem("st_volver") || "null"); sessionStorage.removeItem("st_volver"); if (window.__volver && Date.now() - window.__volver.t > 180000) window.__volver = null; } catch (e) { window.__volver = null; }
+        const ACT = { etag: null, ultimaRevision: 0, ultimoMovimiento: Date.now(), motivo: "", titulo: "" };
+        ["pointerdown", "keydown", "wheel", "touchstart"].forEach(ev => document.addEventListener(ev, () => { ACT.ultimoMovimiento = Date.now(); }, { passive: true, capture: true }));
+        // Campos que la persona escribió a mano (los buscadores y filtros no cuentan).
+        const esBuscador = (el) => /buscador|filtro|busca/i.test(el.id || "") || ["search", "date", "datetime-local", "month", "checkbox", "radio", "range", "color", "file"].includes(el.type);
+        document.addEventListener("input", (e) => { const el = e.target; if ((el.tagName === "TEXTAREA" || el.tagName === "INPUT") && !esBuscador(el)) el.dataset.tocado = "1"; }, true);
+        const visible = (el) => el && el.isConnected && el.getClientRects().length > 0;
+        function hayTrabajoPendiente() {
+            if ([...document.querySelectorAll(".modal-overlay")].some(m => getComputedStyle(m).display !== "none" && visible(m))) return "una ventana abierta";
+            if (window.visorAbiertoId) return "una solicitud abierta";
+            if (document.querySelector(".panel-ajuste[data-sucio]")) return "ajustes sin guardar";
+            if (window.currentTicketEditing || (serviciosTemporales || []).length) return "un cobro a medio llenar";
+            const a = document.activeElement; if (a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !esBuscador(a))) && String(a.value || "").trim()) return "algo que estás escribiendo";
+            if ([...document.querySelectorAll("[data-tocado]")].some(el => String(el.value || "").trim() && !el.closest(".panel-ajuste") && visible(el))) return "algo escrito sin guardar";
+            return "";
+        }
+        function pintarAvisoActualizacion() {
+            const b = document.getElementById("banner-version"); if (!b) return;
+            if (!ACT.motivo) { b.hidden = true; return; }
+            const pend = hayTrabajoPendiente();
+            document.getElementById("bv-titulo").textContent = ACT.titulo;
+            document.getElementById("bv-texto").textContent = pend ? `Se actualizará sola cuando termines (tienes ${pend}).` : "Se actualizará sola en unos segundos si no estás usando la pantalla.";
+            b.hidden = false;
+        }
+        function recargarConservando() {
+            try {
+                const sec = [...document.querySelectorAll("section[id^='sec-']")].find(x => x.style.display !== "none" && visible(x));
+                sessionStorage.setItem("st_volver", JSON.stringify({ sec: sec?.id || "", t: Date.now(), motivo: ACT.motivo }));
+                sessionStorage.setItem("st_ult_recarga", String(Date.now()));
+            } catch (e) {}
+            location.reload();
+        }
+        function intentarActualizar() {
+            if (!ACT.motivo) return;
+            pintarAvisoActualizacion();
+            if (hayTrabajoPendiente()) return;
+            const quieta = Date.now() - ACT.ultimoMovimiento > 20000;
+            if (!document.hidden && !quieta) return;
+            // Protección: no más de una recarga automática cada 10 minutos (por si algo no cuadra).
+            let ult = 0; try { ult = Number(sessionStorage.getItem("st_ult_recarga")) || 0; } catch (e) {}
+            if (Date.now() - ult < 600000) return;
+            recargarConservando();
+        }
+        function pedirActualizacion(motivo, titulo) { if (ACT.motivo === "perfil") return; ACT.motivo = motivo; ACT.titulo = titulo; intentarActualizar(); }
+        window.actualizarAhora = async () => {
+            const pend = hayTrabajoPendiente();
+            if (pend && !await window.confirmar({ titulo: "Actualizar ahora", texto: `Tienes ${pend}. Si actualizas ahora, lo que no hayas guardado se pierde.`, boton: "Actualizar de todas formas", claseBoton: "btn-primary" })) return;
+            recargarConservando();
+        };
+        async function revisarVersion(forzar) {
+            if (ACT.motivo || !/^https?:$/.test(location.protocol)) return;
+            if (!forzar && Date.now() - ACT.ultimaRevision < 120000) return;
+            if (Date.now() - ACT.ultimaRevision < 20000) return;
+            ACT.ultimaRevision = Date.now();
+            try {
+                const r = await fetch(`${location.pathname}?v=${Date.now()}`, { method: "HEAD", cache: "no-store" }); if (!r.ok) return;
+                const v = r.headers.get("etag") || r.headers.get("last-modified"); if (!v) return;
+                if (!ACT.etag) { ACT.etag = v; return; }
+                if (v !== ACT.etag) pedirActualizacion("version", "Hay una versión nueva de la app");
+            } catch (e) { /* sin conexión: se revisa después */ }
+        }
+        revisarVersion(true);
+        setInterval(() => { if (!document.hidden) revisarVersion(); intentarActualizar(); }, 15000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarVersion(true); else intentarActualizar(); });
+        window.addEventListener("focus", () => revisarVersion(true));
+        // Rol, campañas y permisos del usuario en vivo.
+        function vigilarMiPerfil() {
+            if (!esAdmin() && window.userRol) onSnapshot(doc(db, "Roles", window.userRol), s => {
+                const p = s.exists() ? (s.data().permisos || "") : "";
+                if (window.permisosUsuario === undefined || p === window.permisosUsuario) return;
+                aplicarPermisosMenu(p);
+                const actual = document.querySelector(".nav-item.active");
+                if (!actual || actual.style.display !== "flex") { const primero = [...document.querySelectorAll(".nav-item")].find(n => n.style.display === "flex"); if (primero) primero.click(); }
+                mostrarToast("Tus permisos se actualizaron.", "info");
+            }, () => {});
+            onSnapshot(doc(db, "Usuarios", window.userId), s => {
+                if (!s.exists()) return; const u = s.data();
+                window.userFirma = u.firma || ""; window.userFirmaImg = u.firma_img || "";
+                const norm = (v) => (Array.isArray(v) ? v : [v]).filter(Boolean).map(String).sort();
+                const firma = JSON.stringify({ rol: String(u.rol || "").toUpperCase(), c: u["campaña"] === undefined ? null : norm(u["campaña"]), n: u.nombre || "" });
+                const cambio = (u.rol && String(u.rol).toUpperCase() !== window.userRol) || (u["campaña"] !== undefined && JSON.stringify(norm(u["campaña"])) !== JSON.stringify(norm(window.userCamp))) || (u.nombre && u.nombre !== window.userName);
+                let yaIntentada = ""; try { yaIntentada = sessionStorage.getItem("st_firma_perfil") || ""; } catch (e) {}
+                if (!cambio || yaIntentada === firma) return;
+                try { sessionStorage.setItem("st_firma_perfil", firma); sessionStorage.removeItem("st_ult_recarga"); } catch (e) {}
+                ACT.motivo = "perfil"; ACT.titulo = "Cambiaron tu rol, campañas o nombre"; intentarActualizar();
+            }, () => {});
         }
 
         window.cerrarSesion = async () => {
