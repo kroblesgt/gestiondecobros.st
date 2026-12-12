@@ -790,9 +790,10 @@ function armarResumen(cobros, catalogos, cfg, ahora = new Date()) {
     const porCanal = (c) => env.filter((d) => canal(d) === c).length;
     bloque("Lo de hoy", [
       `Cobros enviados: ${env.length}${env.length ? ` (correo ${porCanal("Correo")}, WhatsApp ${porCanal("WhatsApp")})` : ""}`,
-      `Cobrados: ${cob.length}${cob.length ? ` por ${qGT(qCob)}` : ""}`,
-      `Cancelados por el cliente: ${can.length}${can.length ? ` (dinero perdido ${qGT(qCan)})` : ""}`,
-      `Cerrados sin cobro: ${sin.length} · Anulados por error: ${anu.length}`,
+      `Completados con cobro: ${cob.length}${cob.length ? ` por ${qGT(qCob)}` : ""}`,
+      `Completados sin sumar Q (traslados): ${sin.length}`,
+      `Cerrados sin cobro (el cliente desistió): ${can.length}${can.length ? ` (dinero perdido ${qGT(qCan)})` : ""}`,
+      `Anulados por error: ${anu.length}`,
     ]);
   }
   if (sec.pendiente) {
