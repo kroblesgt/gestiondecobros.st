@@ -582,6 +582,19 @@
         /* Aviso de historial parcial en Seguimientos */
         .nota-historial { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; font-size: 13px; color: var(--texto-2); border-top: 1px solid var(--linea); background: var(--superficie-2); }
         .nota-historial[hidden] { display: none; }
+        /* Tiempo (SLA) en Seguimientos */
+        .sla-celda { min-width: 140px; max-width: 200px; white-space: normal; }
+        .sla-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .sla-chip.ok { background: var(--verde-suave); color: var(--verde); }
+        .sla-chip.pronto { background: var(--ambar-suave); color: var(--ambar); }
+        .sla-chip.vencido { background: var(--rojo-suave); color: var(--rojo); }
+        .sla-chip.espera { background: var(--azul-suave); color: var(--azul); }
+        .sla-celda small { display: block; margin-top: 4px; font-size: 12px; color: var(--texto-3); line-height: 1.35; }
+        .sla-celda .sla-fin { color: var(--texto-3); font-size: 13px; }
+        .horario-fila { display: grid; grid-template-columns: 150px 110px 140px 14px 140px; gap: 10px; align-items: center; padding: 6px 0; }
+        .horario-fila .a { text-align: center; color: var(--texto-3); }
+        .horario-fila input[type=time] { max-width: 140px; }
+        @media (max-width: 640px) { .horario-fila { grid-template-columns: 1fr 1fr; } .horario-fila .a { display: none; } }
         /* Aviso de versión nueva / permisos nuevos */
         .banner-version { position: fixed; top: calc(var(--topbar-h) + 10px); left: 50%; transform: translateX(-50%); z-index: 3500; width: min(600px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; background: var(--ink); color: #fff; border-radius: var(--radio); box-shadow: var(--sombra-flotante); font-size: 14px; line-height: 1.4; }
         .banner-version[hidden] { display: none; }
@@ -786,6 +799,8 @@
             .tabla-movil tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; padding: 14px 14px 14px 16px; border-bottom: 1px solid var(--linea); }
             .tabla-movil tr.row-card { box-shadow: inset 4px 0 0 var(--borde, var(--linea)); }
             .tabla-movil td { display: block; padding: 0 !important; border: 0 !important; position: static !important; box-shadow: none !important; background: transparent !important; text-align: left !important; white-space: normal !important; max-width: none !important; min-width: 0; overflow-wrap: anywhere; }
+            .tabla-movil td .badge { white-space: normal; max-width: 100%; }
+            .tabla-movil td.sla-celda { max-width: none; min-width: 0; }
             .tabla-movil td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600; color: var(--texto-3, #64748B); margin-bottom: 2px; }
             .tabla-movil td:first-child::before, .tabla-movil td:last-child::before { display: none; }
             .tabla-movil td:first-child { grid-column: 1; grid-row: 1; align-self: center; }
@@ -1076,6 +1091,10 @@
                         <option value="EQUIPO">Todo el equipo</option>
                         <option value="MIS_SOLICITUDES">Mis solicitudes (envié o tengo)</option>
                     </select>
+                    <select id="seg-orden" onchange="try { localStorage.setItem('cobros_orden_seg_' + window.userId, this.value); } catch (e) {} window.pagActualSeg = 1; aplicarFiltroSeguimientos(window.filtroActualSeguimiento || 'TODOS', null)" style="width:auto;" aria-label="Ordenar">
+                        <option value="RECIENTES">Más recientes primero</option>
+                        <option value="URGENTES">Más urgentes primero (SLA)</option>
+                    </select>
                     <details class="custom-dropdown cols-seg" id="det-cols-seg">
                         <summary><span><i class="fas fa-table-columns" style="color:var(--azul); margin-right:6px;"></i>Columnas</span><i class="fas fa-chevron-down" style="font-size:12px; color:var(--texto-3);"></i></summary>
                         <div id="cols-seg-lista"></div>
@@ -1090,7 +1109,7 @@
                     </div>
                     <div class="filter-pills" role="tablist" aria-label="Filtro rápido" id="pills-alertas">
                         <button class="f-pill p-alert" id="pill-error" onclick="aplicarFiltroSeguimientos('ERROR', this)">Correo con problema <span class="badge" id="pill-count-error">0</span></button>
-                        <button class="f-pill p-alert" onclick="aplicarFiltroSeguimientos('ATRASO', this)"><span id="pill-lbl-atraso">Sin actividad +24 h</span> <span class="badge" id="pill-count-atraso">0</span></button>
+                        <button class="f-pill p-alert" onclick="aplicarFiltroSeguimientos('ATRASO', this)" title="Se pasó del tiempo de respuesta (SLA) de su paso actual"><span id="pill-lbl-atraso">Fuera de tiempo</span> <span class="badge" id="pill-count-atraso">0</span></button>
                         <button class="f-pill" onclick="aplicarFiltroSeguimientos('ESPERANDO', this)">Esperando respuesta <span class="badge" id="pill-count-esperando">0</span></button>
                         <button class="f-pill p-resp" onclick="aplicarFiltroSeguimientos('RESPONDIO', this)">Respondieron <span class="badge" id="pill-count-respondio">0</span></button>
                         <button class="f-pill p-comp" onclick="aplicarFiltroSeguimientos('COMPROBANTE', this)">Con comprobante <span class="badge" id="pill-count-comp">0</span></button>
@@ -1424,7 +1443,7 @@
                             <div class="card">
                                 <h3 class="card-titulo">Tiempos y precios</h3>
                                 <div class="form-grid">
-                                    <div class="input-group"><label for="conf-sla">Horas para marcar como atrasada <span class="req">*</span></label><input type="number" id="conf-sla" min="1" class="num" placeholder="24"><p class="ayuda">Horas sin actividad (envío, respuesta, cambio de estatus o nota) en una solicitud abierta.</p></div>
+                                    <div class="input-group"><label for="conf-sla">Aviso en la campana por falta de actividad (horas) <span class="req">*</span></label><input type="number" id="conf-sla" min="1" class="num" placeholder="24"><p class="ayuda">Horas sin actividad (envío, respuesta, cambio de estatus o nota) para avisar en la campana. Los tiempos de Seguimientos se configuran en «Tiempos de respuesta (SLA)».</p></div>
                                     <div class="input-group"><label for="conf-precio-diag">Precio del diagnóstico (Q)</label><input type="number" id="conf-precio-diag" min="0" step="0.01" class="num" placeholder="175.00"><p class="ayuda">Se llena solo al elegir el servicio "Diagnóstico".</p></div>
                                     <div class="input-group"><label for="conf-sesion-min">Cerrar sesión por inactividad</label><select id="conf-sesion-min"><option value="0">Nunca</option><option value="15">A los 15 minutos</option><option value="30">A los 30 minutos</option><option value="60">A la hora</option><option value="120">A las 2 horas</option></select><p class="ayuda">Protege la sesión si alguien deja la computadora abierta.</p></div>
                                 </div>
@@ -1433,10 +1452,25 @@
                                 <h3 class="card-titulo">Seguimiento de cobros enviados</h3>
                                 <div class="switch"><div><b>El seguimiento lo lleva el monitor de turno</b><small>Después de enviar un cobro, el asesor solo consulta y anota. Cambiar estatus, cancelar, anular, corregir y reenviar queda para el monitor de turno y los líderes.</small></div><label class="toggle"><input type="checkbox" id="conf-seg-monitor"><span></span></label></div>
                                 <div class="form-grid" style="margin-top:14px;">
-                                    <div class="input-group"><label for="conf-llamada-horas">Primera llamada a las (horas sin comprobante)</label><input type="number" id="conf-llamada-horas" min="1" max="72" class="num" placeholder="4"></div>
-                                    <div class="input-group"><label for="conf-llamada-intentos">Intentos de llamada antes de cancelar</label><input type="number" id="conf-llamada-intentos" min="1" max="10" class="num" placeholder="3"></div>
+                                    <div class="input-group"><label for="conf-llamada-intentos">Intentos de llamada antes de cerrar sin cobro</label><input type="number" id="conf-llamada-intentos" min="1" max="10" class="num" placeholder="3"></div>
                                 </div>
                                 <div class="switch"><div><b>Avisar a quien envió cómo terminó su cobro</b><small>Si el seguimiento lo lleva otra persona, quien envió el cobro recibe un aviso cuando se completa (con o sin sumar Q), se cierra sin cobro, se anula o rebota el correo.</small></div><label class="toggle"><input type="checkbox" id="conf-avisar-envio"><span></span></label></div>
+                            </div>
+                            <div class="card">
+                                <h3 class="card-titulo">Tiempos de respuesta (SLA)</h3>
+                                <p class="card-sub">Seguimientos muestra cuánto lleva cada solicitud en su paso actual y avisa en ámbar al 75 % del tiempo y en rojo al vencerse. Solo cuenta el horario de atención: una solicitud enviada a las 5:30 p. m. no se vence de noche.</p>
+                                <h4 style="margin:6px 0 4px; font-size:14px;">Horario de atención</h4>
+                                <div class="horario-fila"><b>Lunes a viernes</b><label class="confirmar" style="margin:0;"><input type="checkbox" id="conf-hor-lv-abre"> <span>Abre</span></label><input type="time" id="conf-hor-lv-de" aria-label="Lunes a viernes, abre a las"><span class="a">a</span><input type="time" id="conf-hor-lv-a" aria-label="Lunes a viernes, cierra a las"></div>
+                                <div class="horario-fila"><b>Sábado</b><label class="confirmar" style="margin:0;"><input type="checkbox" id="conf-hor-sab-abre"> <span>Abre</span></label><input type="time" id="conf-hor-sab-de" aria-label="Sábado, abre a las"><span class="a">a</span><input type="time" id="conf-hor-sab-a" aria-label="Sábado, cierra a las"></div>
+                                <div class="horario-fila"><b>Domingo</b><label class="confirmar" style="margin:0;"><input type="checkbox" id="conf-hor-dom-abre"> <span>Abre</span></label><input type="time" id="conf-hor-dom-de" aria-label="Domingo, abre a las"><span class="a">a</span><input type="time" id="conf-hor-dom-a" aria-label="Domingo, cierra a las"></div>
+                                <h4 style="margin:14px 0 4px; font-size:14px;">Tiempo máximo por paso (horas en horario de atención)</h4>
+                                <div class="form-grid">
+                                    <div class="input-group"><label for="conf-sla-contestar">Contestar cuando el cliente escribe</label><input type="number" id="conf-sla-contestar" min="0.25" max="24" step="0.25" class="num" placeholder="1"></div>
+                                    <div class="input-group"><label for="conf-sla-comprobante">Verificar el comprobante y completar</label><input type="number" id="conf-sla-comprobante" min="0.25" max="24" step="0.25" class="num" placeholder="2"></div>
+                                    <div class="input-group"><label for="conf-sla-corregir">Corregir un correo que rebotó o falló</label><input type="number" id="conf-sla-corregir" min="0.25" max="24" step="0.25" class="num" placeholder="1"></div>
+                                    <div class="input-group"><label for="conf-llamada-horas">Primera llamada si no hay comprobante</label><input type="number" id="conf-llamada-horas" min="1" max="72" class="num" placeholder="4"></div>
+                                    <div class="input-group"><label for="conf-sla-intento">Siguiente intento de llamada</label><input type="number" id="conf-sla-intento" min="1" max="48" class="num" placeholder="8"><p class="ayuda">8 h ≈ el siguiente día de atención.</p></div>
+                                </div>
                             </div>
                             <div class="card">
                                 <h3 class="card-titulo">Velocidad de la app</h3>
@@ -2091,6 +2125,8 @@
             // Seguimientos muestra a todo el equipo por defecto; se recuerda si la persona prefiere "Mis solicitudes".
             { let v = "EQUIPO"; try { v = localStorage.getItem("cobros_vista_seg_" + window.userId) || "EQUIPO"; } catch (e) {} document.getElementById("filtro-vista-equipo").value = v === "MIS_SOLICITUDES" ? v : "EQUIPO"; }
             aplicarPermisosMenu(perms);
+            // Orden de Seguimientos: el monitor (quien revisa el correo) arranca con "Más urgentes primero".
+            { let o = ""; try { o = localStorage.getItem("cobros_orden_seg_" + window.userId) || ""; } catch (e) {} document.getElementById("seg-orden").value = o === "URGENTES" || o === "RECIENTES" ? o : (tieneBandeja() ? "URGENTES" : "RECIENTES"); }
             const primero = Array.from(document.querySelectorAll(".nav-item")).find(n => n.style.display === "flex"); if (primero) primero.click();
             // Después de una actualización automática, vuelve a la pantalla donde estaba.
             if (window.__volver) { const nav = document.getElementById(String(window.__volver.sec || "").replace("sec-", "nav-")); if (nav && nav.style.display === "flex") nav.click(); }
@@ -2553,15 +2589,70 @@
             if (!partes.length && ll.length) partes.push(`${ll.length} ${ll.length === 1 ? "llamada registrada" : "llamadas registradas"}`);
             return partes.join(" · ");
         }
-        // ¿Le toca llamada al cliente? Primera a las N horas del envío; otra al día siguiente de un intento sin respuesta; o si venció lo prometido.
+        // ---- Tiempos de respuesta (SLA) por paso, contando solo el horario de atención ----
+        const HORARIO_DEFECTO = { lv: { abre: true, de: "08:00", a: "18:00" }, sab: { abre: true, de: "08:00", a: "13:00" }, dom: { abre: false, de: "08:00", a: "12:00" } };
+        const SLA_DEFECTO = { contestar: 1, comprobante: 2, corregir: 1, siguiente_intento: 8 };
+        const horarioAtencion = () => { const h = window.configSistema?.horario_atencion || {}; return Object.fromEntries(["lv", "sab", "dom"].map(k => [k, { ...HORARIO_DEFECTO[k], ...(h[k] || {}) }])); };
+        const metasSla = () => ({ ...SLA_DEFECTO, ...(window.configSistema?.sla_metas || {}) });
+        const numMeta = (id, def) => { const v = parseFloat(document.getElementById(id)?.value); return v > 0 ? Math.min(72, v) : def; };
+        const aMin = (hhmm) => { const [h, m] = String(hhmm || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+        function horasHabiles(desde, hasta) {
+            if (!desde || !hasta || hasta <= desde) return 0;
+            const h = horarioAtencion(); let ms = 0; const dia = new Date(desde); dia.setHours(0, 0, 0, 0);
+            for (let i = 0; i < 400 && dia <= hasta; i++, dia.setDate(dia.getDate() + 1)) {
+                const v = dia.getDay() === 0 ? h.dom : dia.getDay() === 6 ? h.sab : h.lv; if (!v.abre) continue;
+                const ini = new Date(dia); ini.setHours(0, aMin(v.de), 0, 0); const fin = new Date(dia); fin.setHours(0, aMin(v.a), 0, 0);
+                const a = Math.max(ini, desde), b = Math.min(fin, hasta); if (b > a) ms += b - a;
+            }
+            return ms / 36e5;
+        }
+        const fmtHoras = (h) => { if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`; if (h < 10) { const m = Math.round((h % 1) * 60); return `${Math.floor(h)} h${m ? ` ${m} min` : ""}`; } return `${Math.round(h)} h`; };
+        // En qué paso está una solicitud abierta, desde cuándo y cuánto tiempo tiene el monitor.
+        function slaDe(d, ahora = new Date()) {
+            const m = motorDe(d.estatus); if (m !== "ESPERA" && m !== "ERROR") return null;
+            const cfg = window.configSistema || {}; const mt = metasSla(); let etapa, accion, inicio, horas;
+            if (m === "ERROR") { etapa = "Correo con problema"; accion = "Corregir y reenviar"; inicio = toDate(d.rebote?.fecha) || toDate(d.fecha_actualizacion) || enviadoEn(d) || d.fechaFormateada; horas = mt.corregir; }
+            else if (d.nueva_respuesta_cliente) { etapa = "El cliente escribió"; accion = "Contestar"; inicio = toDate(d.ultima_actividad) || enviadoEn(d); horas = mt.contestar; }
+            else if (d.estatus === "COMPROBANTE RECIBIDO") { etapa = "Comprobante recibido"; accion = "Verificar y completar"; inicio = toDate(d.comprobante_en) || toDate(d.ultima_actividad) || enviadoEn(d) || d.fechaFormateada; horas = mt.comprobante; }
+            else {
+                if (!fueEnviada(d)) return null;
+                const c = compromisoDe(d);
+                if (c) {
+                    const fin = new Date(c.fecha + "T23:59:59");
+                    if (ahora <= fin) return { etapa: "Prometió pagar", accion: "", estado: "espera", texto: `Pagará el ${fechaCorta(c.fecha).slice(0, 5)}`, inicio: fin, horas: 0, transcurrido: 0 };
+                    etapa = "Fecha prometida"; accion = "Llamar"; inicio = fin; horas = 0;
+                } else {
+                    const ll = llamadasDe(d), ult = ll.at(-1), n = intentosSinRespuesta(d);
+                    if (!ll.length) { etapa = "Primera llamada"; accion = "Llamar"; inicio = enviadoEn(d); horas = cfg.primera_llamada_horas || 4; }
+                    else if (ult.resultado === "NO_CONTESTO" && n < (cfg.intentos_llamada || 3)) { etapa = `Intento ${n + 1}`; accion = "Llamar"; inicio = new Date(ult.fecha); horas = mt.siguiente_intento; }
+                    else if (ult.resultado === "NO_CONTESTO") { etapa = "Intentos agotados"; accion = "Cerrar sin cobro"; inicio = new Date(ult.fecha); horas = 0; }
+                    else { etapa = "Volver a llamar"; accion = "Llamar"; inicio = new Date(ult.fecha); horas = mt.siguiente_intento; }
+                }
+            }
+            if (!inicio || isNaN(inicio)) return null;
+            const t = horasHabiles(inicio, ahora); const r = horas > 0 ? t / horas : 1;
+            return { etapa, accion, inicio, horas, transcurrido: t, razon: r, estado: r >= 1 ? "vencido" : r >= 0.75 ? "pronto" : "ok" };
+        }
+        window.slaDe = slaDe; window.horasHabiles = horasHabiles;
+        // Celda "Tiempo (SLA)" de Seguimientos.
+        function celdaSla(d) {
+            const s = d.temp_slaInfo !== undefined ? d.temp_slaInfo : slaDe(d);
+            if (!s) {
+                const m = motorDe(d.estatus);
+                if (d.estatus === "PAUSADO") return '<span class="sla-fin">En pausa</span>';
+                if (m === "EXITO" || m === "CERRADO" || m === "INACTIVO") { const ini = enviadoEn(d), fin = toDate(d.completado_en) || toDate(d.cancelado_en) || toDate(d.cerrado_en) || toDate(d.fecha_actualizacion); return ini && fin && fin > ini ? `<span class="sla-fin" title="Desde el envío hasta el cierre, en horario de atención">Se cerró en ${esc(fmtHoras(horasHabiles(ini, fin)))}</span>` : '<span class="sla-fin">—</span>'; }
+                return '<span class="sla-fin">—</span>';
+            }
+            if (s.estado === "espera") return `<span class="sla-chip espera"><i class="fas fa-calendar-check"></i> ${esc(s.texto)}</span><small>Si no paga, se llama al día siguiente</small>`;
+            const titulo = `${s.etapa}: ${s.accion.toLowerCase()}${s.horas ? ` en ${fmtHoras(s.horas)}` : ""}. Desde ${fechaHora(s.inicio)} (${hace(s.inicio)}); lleva ${fmtHoras(s.transcurrido)} en horario de atención.`;
+            const chip = s.estado === "vencido" ? `<i class="fas fa-triangle-exclamation"></i> ${s.horas ? `+${fmtHoras(s.transcurrido - s.horas)}` : "Vencido"}` : `<i class="fas fa-stopwatch"></i> ${fmtHoras(s.transcurrido)}`;
+            const pie = s.estado === "vencido" ? (s.accion === "Llamar" && s.etapa !== "Fecha prometida" ? `Llamar · ${s.etapa.toLowerCase()}` : s.accion) : s.estado === "pronto" ? `${s.etapa} · quedan ${fmtHoras(Math.max(0, s.horas - s.transcurrido))}` : `${s.etapa} · meta ${fmtHoras(s.horas)}`;
+            return `<span class="sla-chip ${s.estado}" title="${esc(titulo)}">${chip}</span><small title="${esc(titulo)}">${esc(pie)}</small>`;
+        }
+        // ¿Le toca llamada al cliente? Cuando se vence el tiempo de la primera llamada, del siguiente intento o la fecha prometida.
         function tocaLlamar(d) {
-            if (motorDe(d.estatus) !== "ESPERA" || d.estatus === "COMPROBANTE RECIBIDO") return "";
-            const cfg = window.configSistema || {}; const hoy = hoyISOlocal();
-            const c = compromisoDe(d); if (c) return c.fecha < hoy ? "Venció la fecha prometida" : "";
-            const ll = llamadasDe(d), ult = ll.at(-1), env = enviadoEn(d);
-            if (!ll.length) return env && (Date.now() - env) / 36e5 >= (cfg.primera_llamada_horas || 4) ? "Primera llamada" : "";
-            if (ult.resultado === "NO_CONTESTO" && intentosSinRespuesta(d) < (cfg.intentos_llamada || 3) && (Date.now() - new Date(ult.fecha)) / 36e5 >= 20) return `Intento ${intentosSinRespuesta(d) + 1}`;
-            return "";
+            const s = slaDe(d); if (!s || s.accion !== "Llamar" || s.estado !== "vencido") return "";
+            return s.etapa === "Fecha prometida" ? "Venció la fecha prometida" : s.etapa;
         }
         window.registrarLlamada = async (id) => {
             const d = window.allDashboardData.find(x => x.id === id); if (!d) return;
@@ -3602,6 +3693,8 @@
                 sesion_minutos: parseInt(document.getElementById("conf-sesion-min").value, 10) || 0,
                 seguimiento_monitor: document.getElementById("conf-seg-monitor").checked,
                 avisar_quien_envio: document.getElementById("conf-avisar-envio").checked,
+                horario_atencion: Object.fromEntries(["lv", "sab", "dom"].map(k => [k, { abre: document.getElementById(`conf-hor-${k}-abre`).checked, de: document.getElementById(`conf-hor-${k}-de`).value || HORARIO_DEFECTO[k].de, a: document.getElementById(`conf-hor-${k}-a`).value || HORARIO_DEFECTO[k].a }])),
+                sla_metas: { contestar: numMeta("conf-sla-contestar", SLA_DEFECTO.contestar), comprobante: numMeta("conf-sla-comprobante", SLA_DEFECTO.comprobante), corregir: numMeta("conf-sla-corregir", SLA_DEFECTO.corregir), siguiente_intento: numMeta("conf-sla-intento", SLA_DEFECTO.siguiente_intento) },
                 carga_dias: Math.max(0, parseInt(document.getElementById("conf-carga-dias").value, 10) || 0),
                 primera_llamada_horas: Math.min(72, Math.max(1, parseInt(document.getElementById("conf-llamada-horas").value, 10) || 4)),
                 intentos_llamada: Math.min(10, Math.max(1, parseInt(document.getElementById("conf-llamada-intentos").value, 10) || 3)),
@@ -3963,9 +4056,10 @@
                 if (motor === "ERROR") { t = "ATRASO"; cA++; }
                 else if (d.nueva_respuesta_cliente) { t = "NUEVA_RESPUESTA"; cR++; }
                 else if (d.estatus === "COMPROBANTE RECIBIDO") { t = "COMPROBANTE"; cC++; }
-                else if (!["EXITO", "CERRADO", "INACTIVO"].includes(motor) && horasSinActividad > sla) { t = "ATRASO"; cA++; }
+                d.temp_slaInfo = slaDe(d, now);
+                if (t === "NADA" && d.temp_slaInfo?.estado === "vencido") { t = "ATRASO"; cA++; }
                 d.temp_alerta = t; d.temp_etapa = etapaSeg(d);
-                d.temp_sla = !["EXITO", "CERRADO", "INACTIVO", "ERROR"].includes(motor) && horasSinActividad > sla;
+                d.temp_sla = d.temp_slaInfo?.estado === "vencido";
             });
             const tB = (document.getElementById("buscador-tickets")?.value || "").toLowerCase().trim();
             { const fIh = document.getElementById("seg-filtro-inicio")?.value; if (fIh && window.cargaParcial && window.cargaDesde && new Date(fIh + "T00:00:00") < window.cargaDesde) window.asegurarHistorial?.(new Date(fIh + "T00:00:00")); }
@@ -3993,12 +4087,17 @@
             const cumple = (d, tipo) => tipo === "ATRASO" ? d.temp_sla : tipo === "NUEVA_RESPUESTA" ? !!d.nueva_respuesta_cliente : d.temp_etapa?.clave === tipo;
             const nPill = (tipo) => abiertas.filter(d => cumple(d, tipo)).length;
             [["error", "ERROR"], ["atraso", "ATRASO"], ["esperando", "ESPERANDO"], ["respondio", "RESPONDIO"], ["comp", "COMPROBANTE"], ["resp", "NUEVA_RESPUESTA"]].forEach(([id, tipo]) => { document.getElementById("pill-count-" + id).innerText = nPill(tipo); });
-            document.getElementById("pill-lbl-atraso").innerText = `Sin actividad +${sla} h`;
+            document.getElementById("pill-lbl-atraso").innerText = "Fuera de tiempo";
             // "Correo con problema" y "Respuesta nueva" solo aparecen cuando hay algo (o si están elegidos).
             document.getElementById("pill-error").hidden = !nPill("ERROR") && filtroTipo !== "ERROR";
             document.getElementById("pill-nueva").hidden = !nPill("NUEVA_RESPUESTA") && filtroTipo !== "NUEVA_RESPUESTA";
             if (window.estadoSeg === "ABIERTAS") data = abiertas; else if (window.estadoSeg === "CERRADAS") data = data.filter(esCerrada);
             if (filtroTipo && filtroTipo !== "TODOS") data = data.filter(d => cumple(d, filtroTipo));
+            // Más urgentes primero: vencidas (las más atrasadas arriba), luego por vencer y en tiempo.
+            if ((document.getElementById("seg-orden")?.value || "RECIENTES") === "URGENTES") {
+                const rango = (s) => !s ? 5 : s.estado === "vencido" ? 0 : s.estado === "pronto" ? 1 : s.estado === "ok" ? 2 : 3;
+                data = [...data].sort((a, b) => { const sa = a.temp_slaInfo, sb = b.temp_slaInfo; const r = rango(sa) - rango(sb); if (r) return r; if (sa && sb) return sa.estado === "vencido" ? (sb.transcurrido - sb.horas) - (sa.transcurrido - sa.horas) || sb.razon - sa.razon : sb.razon - sa.razon; return b.fechaFormateada - a.fechaFormateada; });
+            }
 
             const tR = data.length; const tP = Math.ceil(tR / window.limitePagSeg) || 1;
             window.pagActualSeg = Math.min(Math.max(window.pagActualSeg, 1), tP);
@@ -4017,7 +4116,7 @@
                 if (temp === "Molesto") icT = ' <i class="fas fa-fire" style="color:var(--rojo);" title="Cliente molesto"></i>'; else if (temp === "Escalado") icT = ' <i class="fas fa-triangle-exclamation" style="color:var(--ink);" title="Caso escalado"></i>'; else if (temp === "Acelerado") icT = ' <i class="fas fa-bolt" style="color:var(--ambar);" title="Cliente acelerado"></i>';
                 let icA = "";
                 if (motor === "ERROR") icA = '<i class="fas fa-circle-xmark alerta-ico" style="color:var(--rojo);" title="Error"></i>';
-                else if (d.temp_alerta === "ATRASO") icA = `<i class="fas fa-clock alerta-ico" style="color:var(--rojo);" title="Sin actividad por más de ${window.configSistema?.sla_horas || 24} horas"></i>`;
+                else if (d.temp_alerta === "ATRASO") icA = `<i class="fas fa-clock alerta-ico" style="color:var(--rojo);" title="Fuera de tiempo: ${esc(d.temp_slaInfo ? `${d.temp_slaInfo.accion} (${d.temp_slaInfo.etapa})` : "revisar")}"></i>`;
                 else if (d.temp_alerta === "COMPROBANTE") icA = '<i class="fas fa-file-invoice-dollar alerta-ico" style="color:var(--ambar);" title="Comprobante recibido: revisar"></i>';
                 else if (d.temp_alerta === "NUEVA_RESPUESTA") icA = '<i class="fas fa-envelope alerta-ico" style="color:var(--verde);" title="El cliente respondió"></i>';
                 const verEnvio = (window.prefs?.seguimientos?.columnas || []).includes("envio_por");
@@ -4046,6 +4145,7 @@
                     cliente: `<td class="seg-cliente"><b>${esc(d.cliente?.contacto || "Sin nombre")}</b>${icT}<small>NIT ${esc(d.cliente?.nit || "C/F")}${colOn("total") ? "" : ` · <span class="num">Q ${fmtQ(d.total)}</span>`}</small></td>`,
                     total: `<td class="num" style="text-align:right; font-weight:600; white-space:nowrap;">Q ${fmtQ(d.total)}</td>`,
                     envio_por: `<td>${esc(creadorDe(d))}</td>`,
+                    sla: `<td class="sla-celda">${celdaSla(d)}</td>`,
                     agente: `<td>${d.agente && d.agente !== creadorDe(d) ? `<b>${esc(d.agente)}</b>` : esc(d.agente || "Sin asignar")}</td>`,
                     canal: `<td>${canal === "WhatsApp" ? '<i class="fab fa-whatsapp" style="color:#178a43;"></i> WhatsApp' : canal === "Correo" ? '<i class="fas fa-envelope" style="color:var(--azul);"></i> Correo' : esc(canal || "—")}</td>`,
                     estatus: `<td><div style="display:flex; align-items:center; gap:8px;">${badgeEstatus(d.estatus)} ${icA}</div>${pasosHTML(d.temp_etapa || etapaSeg(d))}${mT}</td>`,
@@ -4170,7 +4270,8 @@
                 set("conf-aviso-activo", aviso.activo); set("conf-aviso-tipo", aviso.tipo || "info"); set("conf-aviso-texto", aviso.texto || "");
                 set("conf-correo-estado", cfg.correo_habilitado !== false); set("conf-wa-estado", cfg.wa_habilitado !== false); set("conf-modo-completo", cfg.modo_completo !== false); set("conf-modo-rapido", cfg.modo_rapido !== false); set("conf-make-limite", cfg.make_limite || 1000);
                 // Reglas
-                set("conf-sla", cfg.sla_horas || 24); set("conf-seg-monitor", cfg.seguimiento_monitor !== false); set("conf-avisar-envio", cfg.avisar_quien_envio !== false); set("conf-carga-dias", String(cfg.carga_dias ?? 90)); set("conf-llamada-horas", cfg.primera_llamada_horas || 4); set("conf-llamada-intentos", cfg.intentos_llamada || 3); set("conf-precio-diag", cfg.precio_diagnostico ?? 175); set("conf-sesion-min", String(cfg.sesion_minutos || 0));
+                set("conf-sla", cfg.sla_horas || 24); set("conf-seg-monitor", cfg.seguimiento_monitor !== false); set("conf-avisar-envio", cfg.avisar_quien_envio !== false);
+                { const h = horarioAtencion(); ["lv", "sab", "dom"].forEach(k => { set(`conf-hor-${k}-abre`, h[k].abre); set(`conf-hor-${k}-de`, h[k].de); set(`conf-hor-${k}-a`, h[k].a); }); const mt = metasSla(); set("conf-sla-contestar", mt.contestar); set("conf-sla-comprobante", mt.comprobante); set("conf-sla-corregir", mt.corregir); set("conf-sla-intento", mt.siguiente_intento); } set("conf-carga-dias", String(cfg.carga_dias ?? 90)); set("conf-llamada-horas", cfg.primera_llamada_horas || 4); set("conf-llamada-intentos", cfg.intentos_llamada || 3); set("conf-precio-diag", cfg.precio_diagnostico ?? 175); set("conf-sesion-min", String(cfg.sesion_minutos || 0));
                 set("conf-req-correo", req.correo); set("conf-req-nit", req.nit); set("conf-req-dir", req.direccion); set("conf-req-equipo", req.equipo); set("conf-req-orden", req.orden); set("conf-req-fac-nit", req.fac_nit); set("conf-req-fac-nombre", req.fac_nombre); set("conf-req-link", req.link);
                 // Pagos
                 set("conf-neonet-estado", cfg.neonet_habilitado === false ? "false" : "true"); set("conf-neonet-msg", cfg.neonet_mensaje_alterno || "");
@@ -4468,7 +4569,7 @@
         const WIDGETS_BLOQUE = [["g-estatus", "Gráfica: solicitudes por estatus"], ["g-agentes", "Gráfica: monto por agente"], ["g-envios", "Gráfica: cobros enviados por día"], ["productividad", "Tabla: productividad del equipo"], ["antiguedad", "Dinero pendiente por antigüedad"], ["conversion", "Conversión y motivos de no cobro"], ["calidad", "Calidad de captura por agente"], ["make", "Uso de Make (solo administrador)"]];
         const PREF_DEFECTO = {
             dashboard: { periodo: "mes", kpis: ["abiertas", "enviados", "monto", "espera", "completadas"], kpis_orden: WIDGETS_KPI.map(w => w[0]), bloques: ["g-estatus", "g-agentes", "g-envios", "productividad", "antiguedad", "conversion", "calidad", "make"], bloques_orden: WIDGETS_BLOQUE.map(w => w[0]), bloques_conocidos: WIDGETS_BLOQUE.map(w => w[0]) },
-            seguimientos: { columnas: ["creada", "cliente", "envio_por", "agente", "estatus", "mensaje", "adjuntos"], columnas_conocidas: ["creada", "cliente", "total", "envio_por", "agente", "canal", "estatus", "mensaje", "adjuntos", "actividad", "fecha_ofrecida"] },
+            seguimientos: { columnas: ["creada", "cliente", "envio_por", "agente", "estatus", "sla", "mensaje", "adjuntos"], columnas_conocidas: ["creada", "cliente", "total", "envio_por", "agente", "canal", "estatus", "sla", "mensaje", "adjuntos", "actividad", "fecha_ofrecida"] },
             plantillas: []
         };
         window.prefs = JSON.parse(JSON.stringify(PREF_DEFECTO));
@@ -4493,7 +4594,7 @@
             // Columnas nuevas de Seguimientos ("Envió" y "La tiene"): se muestran una vez a quien ya tenía sus columnas guardadas.
             const colsConocidas = p?.seguimientos?.columnas_conocidas || ["creada", "cliente", "total", "canal", "estatus", "mensaje", "adjuntos", "actividad", "fecha_ofrecida"];
             const colsNuevas = COLUMNAS_SEG.map(c => c[0]).filter(c => !colsConocidas.includes(c));
-            if (colsNuevas.length) { const cols = [...(d.seguimientos.columnas || [])]; colsNuevas.forEach(c => { if (!cols.includes(c)) { const i = cols.indexOf("cliente"); cols.splice(i >= 0 ? i + 1 + cols.slice(i + 1).filter(x => colsNuevas.includes(x)).length : cols.length, 0, c); } }); d.seguimientos.columnas = cols; }
+            if (colsNuevas.length) { const cols = [...(d.seguimientos.columnas || [])]; const orden = COLUMNAS_SEG.map(c => c[0]); colsNuevas.forEach(c => { if (cols.includes(c)) return; const previas = orden.slice(0, orden.indexOf(c)).reverse(); const ancla = previas.find(x => cols.includes(x)); cols.splice(ancla ? cols.indexOf(ancla) + 1 : cols.length, 0, c); }); d.seguimientos.columnas = cols; }
             d.seguimientos.columnas_conocidas = COLUMNAS_SEG.map(c => c[0]);
             window.prefs = d;
             aplicarLayoutDashboard(); elegirPeriodo(d.dashboard.periodo || "mes", true); pintarColumnasSeg(); window.pintarMisPlantillas?.();
@@ -4564,7 +4665,7 @@
         };
 
         // ---- Seguimientos: columnas visibles ----
-        const COLUMNAS_SEG = [["creada", "Creada"], ["cliente", "Cliente"], ["total", "Total"], ["envio_por", "Envió"], ["agente", "La tiene"], ["canal", "Canal de envío"], ["estatus", "Estatus"], ["mensaje", "Último mensaje"], ["adjuntos", "Adjuntos"], ["actividad", "Última actividad"], ["fecha_ofrecida", "Fecha ofrecida"]];
+        const COLUMNAS_SEG = [["creada", "Creada"], ["cliente", "Cliente"], ["total", "Total"], ["envio_por", "Envió"], ["agente", "La tiene"], ["canal", "Canal de envío"], ["estatus", "Estatus"], ["sla", "Tiempo (SLA)"], ["mensaje", "Último mensaje"], ["adjuntos", "Adjuntos"], ["actividad", "Última actividad"], ["fecha_ofrecida", "Fecha ofrecida"]];
         const colOn = (c) => (window.prefs.seguimientos.columnas || []).includes(c);
         function pintarColumnasSeg() {
             const cont = document.getElementById("cols-seg-lista"); if (!cont) return;
