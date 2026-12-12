@@ -1567,7 +1567,7 @@
                         <div class="panel-ajuste" id="aj-estatus">
                             <div class="card" id="card-estatus">
                                 <h3 class="card-titulo">Estatus de las solicitudes</h3>
-                                <p class="card-sub">Cada estatus hereda el comportamiento de su categoría (en espera, éxito, error o inactivo). Ese comportamiento decide las alertas y los números del Dashboard.</p>
+                                <p class="card-sub">Cada estatus que crees hereda el comportamiento de su categoría: en espera, éxito, error, completado que no suma Q o inactivo. Ese comportamiento decide las alertas y los números del Dashboard. Los estatus base tienen comportamiento fijo: CANCELADO es siempre «cerrado sin cobro» y COMPLETADO es siempre «completado con cobro».</p>
                                 <input type="hidden" id="estatus-editando-id" value="">
                                 <div class="form-grid" style="grid-template-columns: minmax(0,2fr) minmax(0,2fr) 90px;">
                                     <div class="input-group"><label for="nuevo-estatus-sis">Nombre</label><input type="text" id="nuevo-estatus-sis" placeholder="Ej: EN TALLER" style="text-transform:uppercase;"></div>
@@ -1758,13 +1758,16 @@
         // 2) si es un estatus base → su motor original (CORRIGE el bug donde
         //    COMPLETADO/ANULADO caían en "General" = ESPERA)
         // 3) si no → motor de "General"
+        // Los estatus base tienen comportamiento FIJO, sin importar su categoría: la app depende de él
+        // (p. ej. CANCELADO = cerrado sin cobro; si quedaba en una categoría "Completado (no suma Q)" se mezclaban).
         const motorDe = (estatus) => {
+            if (fallbackComportamientoBase[estatus]) return fallbackComportamientoBase[estatus];
             const cat = window.configCatalogos?.estatus_categorias?.[estatus];
             const comp = window.configCatalogos?.categorias_comportamiento || {};
             if (cat && comp[cat]) return comp[cat];
-            if (fallbackComportamientoBase[estatus]) return fallbackComportamientoBase[estatus];
             return comp["General"] || "ESPERA";
         };
+        const COMPORTAMIENTO_FIJO = { "ENVIADO": "⏳ En espera", "RECIBIDO": "⏳ En espera", "COMPROBANTE RECIBIDO": "⏳ En espera", "ERROR EN ENVÍO": "🚨 Error", "COMPLETADO": "✅ Completado con cobro", "PAUSADO": "⏸️ En pausa", "CANCELADO": "✖️ Cerrado sin cobro (el cliente desistió)", "ANULADO": "🚫 Anulado por error" };
         // Fecha que cuenta para el SLA: última actividad, o creación si no hay.
         const fechaActividad = (d) => toDate(d.ultima_actividad) || d.fechaFormateada || new Date();
         const comprobantesDe = (d) => {
@@ -3315,7 +3318,9 @@
             }
             const catalogo = window.configCatalogos?.estatus_tickets || [];
             const iconoMotor = { EXITO: "✅", ESPERA: "⏳", ERROR: "🚨", CERRADO: "☑️", INACTIVO: "⏸️" };
-            let opcionesEstatus = catalogo.map(e => `<option value="${esc(e)}" ${d.estatus === e ? "selected" : ""}>${iconoMotor[motorDe(e)] || ""} ${esc(e)}</option>`).join("");
+            const pistaEstatus = (e) => e === "CANCELADO" ? " — cerrado sin cobro" : e === "ANULADO" ? " — error interno" : motorDe(e) === "CERRADO" ? " — completado, no suma Q" : "";
+            const iconoEstatus = (e) => e === "CANCELADO" ? "✖️" : e === "ANULADO" ? "🚫" : (iconoMotor[motorDe(e)] || "");
+            let opcionesEstatus = catalogo.map(e => `<option value="${esc(e)}" ${d.estatus === e ? "selected" : ""}>${iconoEstatus(e)} ${esc(e)}${pistaEstatus(e)}</option>`).join("");
             if (!catalogo.includes(d.estatus)) opcionesEstatus += `<option value="${esc(d.estatus)}" selected>${esc(d.estatus)} (ya no existe)</option>`;
             const asignacion = modoRev
                 ? `<div class="asignacion"><div class="input-group"><label for="v-nuevo-estatus">Estatus</label><select id="v-nuevo-estatus">${opcionesEstatus}</select></div><div class="input-group"><label>La tiene</label><b>${esc(d.agente || "Sin asignar")}</b><small class="muted ingreso">Envió: ${esc(creadorDe(d))}</small></div><button class="btn btn-primary" onclick="guardarEstatus(${js(id)})"><i class="fas fa-check"></i> Cambiar estatus</button></div>`
@@ -3754,7 +3759,7 @@
         window.cargarEdicionEstatus = (est) => {
             document.getElementById("nuevo-estatus-sis").value = est;
             document.getElementById("nuevo-estatus-color").value = window.configCatalogos?.estatus_colores?.[est] || "#6D4FC2";
-            const sC = document.getElementById("nuevo-estatus-categoria"); if (sC) sC.value = window.configCatalogos?.estatus_categorias?.[est] || "";
+            const sC = document.getElementById("nuevo-estatus-categoria"); if (sC) { sC.value = window.configCatalogos?.estatus_categorias?.[est] || ""; sC.disabled = ESTATUS_BASE.includes(est); sC.title = sC.disabled ? "Los estatus base tienen comportamiento fijo" : ""; }
             document.getElementById("estatus-editando-id").value = est;
             const btn = document.getElementById("btn-guardar-estatus"); btn.innerHTML = '<i class="fas fa-check"></i> Guardar cambios';
             document.getElementById("btn-cancelar-estatus").style.display = "inline-flex"; document.getElementById("card-estatus").classList.add("edit-mode");
@@ -3762,7 +3767,7 @@
         };
         window.cancelarEdicionEstatus = () => {
             document.getElementById("nuevo-estatus-sis").value = ""; document.getElementById("nuevo-estatus-color").value = "#6D4FC2";
-            const sC = document.getElementById("nuevo-estatus-categoria"); if (sC && sC.options.length > 0) sC.selectedIndex = 0;
+            const sC = document.getElementById("nuevo-estatus-categoria"); if (sC && sC.options.length > 0) sC.selectedIndex = 0; if (sC) { sC.disabled = false; sC.title = ""; }
             document.getElementById("estatus-editando-id").value = "";
             const btn = document.getElementById("btn-guardar-estatus"); btn.innerHTML = '<i class="fas fa-check"></i> Guardar estatus';
             document.getElementById("btn-cancelar-estatus").style.display = "none"; document.getElementById("card-estatus").classList.remove("edit-mode"); document.getElementById("nuevo-estatus-sis").disabled = false;
@@ -4233,7 +4238,7 @@
                 if (lE) lE.innerHTML = estSis.map(t => {
                     const cat = estCats[t]; const color = /^#[0-9a-fA-F]{3,8}$/.test(estCol[t] || "") ? estCol[t] : "";
                     const esBase = ESTATUS_BASE.includes(t);
-                    return `<div class="fila"><div class="info">${badgeEstatus(t)}<small>${esc(cat || "Sin categoría")} · ${cL[motorDe(t)]}${esBase ? " · base" : ""}</small></div><div class="acciones"><button class="btn-action-sm" title="Editar" aria-label="Editar ${esc(t)}" onclick="cargarEdicionEstatus(${js(t)})"><i class="fas fa-pen"></i></button>${esBase ? "" : btnQuitar(`eliminarEstatus(${js(t)})`, `Eliminar ${t}`)}</div></div>`;
+                    return `<div class="fila"><div class="info">${badgeEstatus(t)}<small>${esBase ? `${COMPORTAMIENTO_FIJO[t] || cL[motorDe(t)]} · base, comportamiento fijo` : `${esc(cat || "Sin categoría")} · ${cL[motorDe(t)]}`}</small></div><div class="acciones"><button class="btn-action-sm" title="Editar" aria-label="Editar ${esc(t)}" onclick="cargarEdicionEstatus(${js(t)})"><i class="fas fa-pen"></i></button>${esBase ? "" : btnQuitar(`eliminarEstatus(${js(t)})`, `Eliminar ${t}`)}</div></div>`;
                 }).join("");
 
                 ["pausa", "cancelacion", "anulacion", "whatsapp", "cierre"].forEach(tipo => {
