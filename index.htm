@@ -1216,9 +1216,9 @@
                     <div class="kpi" data-w="cobrado" style="--c: var(--verde);"><div class="lbl"><i class="fas fa-sack-dollar"></i> Monto completado</div><div class="value" id="kpi-cobrado">Q 0.00</div></div>
                     <div class="kpi" data-w="pendiente" style="--c: var(--ambar, #B7791F);"><div class="lbl"><i class="fas fa-hourglass-half"></i> Monto pendiente por completar</div><div class="value" id="kpi-pendiente">Q 0.00</div></div>
                     <div class="kpi" data-w="espera" style="--c: var(--ambar);"><div class="lbl"><i class="fas fa-hourglass-half"></i> En espera del cliente</div><div class="value" id="kpi-espera">0</div></div>
-                    <div class="kpi" data-w="completadas" style="--c: var(--verde);"><div class="lbl"><i class="fas fa-circle-check"></i> Completadas</div><div class="value" id="kpi-completados">0</div></div>
-                    <div class="kpi" data-w="canceladas" style="--c: #8A4F5C;"><div class="lbl"><i class="fas fa-user-xmark"></i> Canceladas por el cliente</div><div class="value" id="kpi-canceladas">0</div><div class="kpi-desglose"><span>Dinero perdido <b id="kpi-canceladas-q">Q 0.00</b></span></div></div>
-                    <div class="kpi" data-w="sin_cobro" style="--c: #5B4A99;"><div class="lbl"><i class="fas fa-share-from-square"></i> Cerradas sin cobro</div><div class="value" id="kpi-sin-cobro">0</div></div>
+                    <div class="kpi" data-w="completadas" style="--c: var(--verde);"><div class="lbl"><i class="fas fa-circle-check"></i> Completadas</div><div class="value" id="kpi-completados">0</div><div class="kpi-desglose"><span>Con cobro <b id="kpi-comp-cobro">0</b></span><span>No suman Q <b id="kpi-comp-sinq">0</b></span></div></div>
+                    <div class="kpi" data-w="canceladas" style="--c: #8A4F5C;"><div class="lbl"><i class="fas fa-user-xmark"></i> Cerradas sin cobro</div><div class="value" id="kpi-canceladas">0</div><div class="kpi-desglose"><span>El cliente desistió · dinero perdido <b id="kpi-canceladas-q">Q 0.00</b></span></div></div>
+                    <div class="kpi" data-w="sin_cobro" style="--c: #5B4A99;"><div class="lbl"><i class="fas fa-share-from-square"></i> Completadas sin sumar Q</div><div class="value" id="kpi-sin-cobro">0</div><div class="kpi-desglose"><span>Trasladadas a otra área</span></div></div>
                 </div>
 
                 <div class="dash-bloques" id="dash-bloques">
@@ -1245,8 +1245,8 @@
                         <div class="vencidas" id="fechas-vencidas"></div>
                     </div>
                     <div class="card ancho" data-w="conversion">
-                        <div class="bloque-cab"><h3 class="card-titulo">Conversión y motivos de no cobro</h3><span class="muted bloque-nota" id="conv-rango"></span></div>
-                        <div class="table-responsive"><table class="tabla-prod"><thead><tr><th>Envió</th><th class="num">Enviadas</th><th class="num">Cobradas</th><th class="num">En proceso</th><th class="num">Canceladas</th><th class="num">Sin cobro</th><th class="num" title="Errores internos: no cuentan en la conversión">Anuladas</th><th class="num" title="Cobradas entre enviadas, sin contar las anuladas">Conversión</th><th class="num">Monto cobrado</th><th class="num">Dinero perdido</th></tr></thead><tbody id="lista-conversion"></tbody><tfoot id="pie-conversion"></tfoot></table></div>
+                        <div class="bloque-cab"><h3 class="card-titulo">Conversión y motivos de cierre sin cobro</h3><span class="muted bloque-nota" id="conv-rango"></span></div>
+                        <div class="table-responsive"><table class="tabla-prod"><thead><tr><th>Envió</th><th class="num">Enviadas</th><th class="num">Cobradas</th><th class="num" title="Completadas que se trasladaron a otra área: no suman Q">Completadas sin Q</th><th class="num">En proceso</th><th class="num" title="El cliente desistió">Cerradas sin cobro</th><th class="num" title="Errores internos: no cuentan en la conversión">Anuladas</th><th class="num" title="Completadas (con y sin cobro) entre enviadas, sin contar las anuladas">Conversión</th><th class="num">Monto cobrado</th><th class="num">Dinero perdido</th></tr></thead><tbody id="lista-conversion"></tbody><tfoot id="pie-conversion"></tfoot></table></div>
                         <div class="motivos-nc" id="motivos-nc"></div>
                     </div>
                     <div class="card ancho" data-w="calidad">
@@ -1436,7 +1436,7 @@
                                     <div class="input-group"><label for="conf-llamada-horas">Primera llamada a las (horas sin comprobante)</label><input type="number" id="conf-llamada-horas" min="1" max="72" class="num" placeholder="4"></div>
                                     <div class="input-group"><label for="conf-llamada-intentos">Intentos de llamada antes de cancelar</label><input type="number" id="conf-llamada-intentos" min="1" max="10" class="num" placeholder="3"></div>
                                 </div>
-                                <div class="switch"><div><b>Avisar a quien envió cómo terminó su cobro</b><small>Si el seguimiento lo lleva otra persona, quien envió el cobro recibe un aviso cuando se completa, se cancela, se anula, se cierra sin cobro o rebota el correo.</small></div><label class="toggle"><input type="checkbox" id="conf-avisar-envio"><span></span></label></div>
+                                <div class="switch"><div><b>Avisar a quien envió cómo terminó su cobro</b><small>Si el seguimiento lo lleva otra persona, quien envió el cobro recibe un aviso cuando se completa (con o sin sumar Q), se cierra sin cobro, se anula o rebota el correo.</small></div><label class="toggle"><input type="checkbox" id="conf-avisar-envio"><span></span></label></div>
                             </div>
                             <div class="card">
                                 <h3 class="card-titulo">Velocidad de la app</h3>
@@ -1588,7 +1588,7 @@
                                         <option value="ESPERA">⏳ En espera</option>
                                         <option value="EXITO">✅ Éxito</option>
                                         <option value="ERROR">🚨 Error</option>
-                                        <option value="CERRADO">☑️ Cerrado sin cobro</option>
+                                        <option value="CERRADO">☑️ Completado (no suma Q)</option>
                                         <option value="INACTIVO">⏸️ Inactivo</option>
                                     </select>
                                     <button class="btn btn-primary" onclick="agregarCategoriaEstatus()"><i class="fas fa-plus"></i> Agregar</button>
@@ -1604,9 +1604,9 @@
                                 <p class="card-sub">Al pausar, cancelar, anular o enviar por WhatsApp, el agente elige uno de estos motivos o escribe otro. Así los reportes quedan más ordenados.<br><b>Cancelación:</b> el cliente decidió no pagar (dinero perdido). <b>Anulación:</b> un error nuestro, como una solicitud duplicada o con datos mal (no cuenta como venta perdida).</p>
                                 <div class="motivos-grid">
                                     <div><h4><i class="fas fa-pause" style="color:var(--ambar);"></i> Pausa</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-pausa" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('pausa')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('pausa')" aria-label="Agregar motivo de pausa"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-pausa"></div></div>
-                                    <div><h4><i class="fas fa-user-xmark" style="color:#8A4F5C;"></i> Cancelación (el cliente desistió)</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-cancelacion" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('cancelacion')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('cancelacion')" aria-label="Agregar motivo de cancelación"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-cancelacion"></div></div>
+                                    <div><h4><i class="fas fa-user-xmark" style="color:#8A4F5C;"></i> Cerrado sin cobro (el cliente desistió)</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-cancelacion" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('cancelacion')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('cancelacion')" aria-label="Agregar motivo de cancelación"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-cancelacion"></div></div>
                                     <div><h4><i class="fas fa-ban" style="color:var(--rojo);"></i> Anulación (error interno)</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-anulacion" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('anulacion')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('anulacion')" aria-label="Agregar motivo de anulación"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-anulacion"></div></div>
-                                    <div><h4><i class="fas fa-share-from-square" style="color:#5B4A99;"></i> Cerrado sin cobro</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-cierre" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('cierre')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('cierre')" aria-label="Agregar motivo de cierre sin cobro"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-cierre"></div></div>
+                                    <div><h4><i class="fas fa-share-from-square" style="color:#5B4A99;"></i> Completado sin sumar Q (traslados)</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-cierre" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('cierre')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('cierre')" aria-label="Agregar motivo de completado sin sumar Q"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-cierre"></div></div>
                                     <div><h4><i class="fab fa-whatsapp" style="color:#1DA851;"></i> WhatsApp</h4><div class="agregar-fila"><input type="text" id="motivo-nuevo-whatsapp" placeholder="Nuevo motivo" onkeydown="if(event.key==='Enter') agregarMotivo('whatsapp')"><button class="btn btn-outline btn-icon" onclick="agregarMotivo('whatsapp')" aria-label="Agregar motivo de WhatsApp"><i class="fas fa-plus"></i></button></div><div class="lista-config" id="lista-motivos-whatsapp"></div></div>
                                 </div>
                             </div>
@@ -1786,7 +1786,7 @@
         window.visorAbiertoId = null;
         // Valores por defecto de Configuracion/General (lo guardado en Firestore los reemplaza).
         const RESUMEN_DEFECTO = { activo: false, hora: "17:00", dias: ["1", "2", "3", "4", "5", "6"], canal: "APP", destinatarios: [], campana: "TODAS", secciones: { dia: true, pendiente: true, problemas: true, fechas: true, agentes: true, calidad: true } };
-        const SECCIONES_RESUMEN = [["dia", "Lo de hoy", "Enviados, cobrados, sin cobro y anulados"], ["pendiente", "Dinero pendiente", "Por antigüedad: menos de 24 h, 1 a 3 días, más de 3 días"], ["problemas", "Correos con problema", "No se pudieron enviar o rebotaron"], ["fechas", "Fechas ofrecidas que ya pasaron", "Clientes con fecha prometida y sin cobrar"], ["agentes", "Detalle por agente", "Enviados y cobrados hoy, y pendientes viejos de cada uno"], ["calidad", "Correcciones y reenvíos del día", "Datos corregidos, reenvíos y rebotes"]];
+        const SECCIONES_RESUMEN = [["dia", "Lo de hoy", "Enviados, cobrados, completados sin sumar Q, cerrados sin cobro y anulados"], ["pendiente", "Dinero pendiente", "Por antigüedad: menos de 24 h, 1 a 3 días, más de 3 días"], ["problemas", "Correos con problema", "No se pudieron enviar o rebotaron"], ["fechas", "Fechas ofrecidas que ya pasaron", "Clientes con fecha prometida y sin cobrar"], ["agentes", "Detalle por agente", "Enviados y cobrados hoy, y pendientes viejos de cada uno"], ["calidad", "Correcciones y reenvíos del día", "Datos corregidos, reenvíos y rebotes"]];
         const CONFIG_DEFECTO = {
             sla_horas: 24, seguimiento_monitor: true, avisar_quien_envio: true, carga_dias: 90, primera_llamada_horas: 4, intentos_llamada: 3, neonet_habilitado: true, neonet_mensaje_alterno: "", wa_habilitado: true, correo_habilitado: true, precio_diagnostico: 175,
             aviso_global: { activo: false, tipo: "info", texto: "" }, sesion_minutos: 0, make_limite: 1000,
@@ -1913,14 +1913,14 @@
         // "Continuar" para que el navegador no bloquee WhatsApp.
         // ---------------------------------------------------------------
         const AYUDA_ANULAR = "Anular es para errores nuestros: duplicada, monto o datos mal, o se creó otra. No cuenta como venta perdida.";
-        const AYUDA_CANCELAR = "El cliente decidió no pagar. Cuenta como dinero perdido y se puede retomar si el cliente vuelve.";
+        const AYUDA_CANCELAR = "Cerrada sin cobro: el cliente decidió no pagar. Cuenta como dinero perdido y se puede retomar si el cliente vuelve.";
         // Pide el motivo de anular o cancelar. Si eligen la otra opción, cambia de ventana. Devuelve { accion: "Anular" | "Cancelar", motivo } o null.
         window.pedirCierreNegativo = async (accion, titulo, extra = "") => {
             while (accion) {
                 const anular = accion === "Anular";
                 const r = await window.pedirMotivo(anular
-                    ? { tipo: "anulacion", titulo: `Anular ${titulo}`, texto: AYUDA_ANULAR + extra, boton: "Anular", claseBoton: "btn-danger", cerrarTexto: "Volver", alterno: { ayuda: "¿El cliente decidió no pagar?", texto: "Marcar como cancelada" } }
-                    : { tipo: "cancelacion", titulo: `El cliente desistió: ${titulo}`, texto: AYUDA_CANCELAR + extra, boton: "Marcar como cancelada", claseBoton: "btn-danger", cerrarTexto: "Volver", alterno: { ayuda: "¿Fue un error nuestro (duplicada, datos mal)?", texto: "Anular en su lugar" } });
+                    ? { tipo: "anulacion", titulo: `Anular ${titulo}`, texto: AYUDA_ANULAR + extra, boton: "Anular", claseBoton: "btn-danger", cerrarTexto: "Volver", alterno: { ayuda: "¿El cliente decidió no pagar?", texto: "Cerrar sin cobro" } }
+                    : { tipo: "cancelacion", titulo: `Cerrar sin cobro (el cliente desistió): ${titulo}`, texto: AYUDA_CANCELAR + extra, boton: "Cerrar sin cobro", claseBoton: "btn-danger", cerrarTexto: "Volver", alterno: { ayuda: "¿Fue un error nuestro (duplicada, datos mal)?", texto: "Anular en su lugar" } });
                 if (!r) return null;
                 if (r.alterno) { accion = anular ? "Cancelar" : "Anular"; continue; }
                 return { accion, motivo: r.motivo.trim() };
@@ -1999,8 +1999,8 @@
             const cli = d.cliente?.contacto || "el cliente"; const que = fueEnviada(d) ? "que enviaste" : "que capturaste"; const yo = window.userName;
             const textos = {
                 COMPLETADO: `✅ ${cli} pagó: se completó el cobro ${que}${detalle ? ` (orden ${detalle})` : ""}. Lo cerró ${yo}.`,
-                CERRADO: `☑️ El cobro ${que} a ${cli} se cerró sin cobro${detalle ? `: ${detalle}` : ""}. Lo cerró ${yo}.`,
-                CANCELADO: `✖️ ${cli} decidió no pagar el cobro ${que}${detalle ? `. Motivo: ${detalle}` : ""}. Lo registró ${yo}.`,
+                CERRADO: `☑️ El cobro ${que} a ${cli} se completó sin sumar Q${detalle ? ` (${detalle})` : ""}. Lo completó ${yo}.`,
+                CANCELADO: `✖️ Cerrado sin cobro: ${cli} decidió no pagar el cobro ${que}${detalle ? `. Motivo: ${detalle}` : ""}. Lo registró ${yo}.`,
                 ANULADO: `🚫 Se anuló el cobro ${que} a ${cli}${detalle ? `. Motivo: ${detalle}` : ""}. Lo anuló ${yo}.`,
                 REBOTE: `⚠️ Rebotó el correo ${que} a ${cli}${detalle ? ` (${detalle})` : ""}. Lo registró ${yo}. Revisa si el correo se capturó bien.`
             };
@@ -2415,10 +2415,10 @@
         };
         async function cancelarSolicitud(d, motivo, origen = "") {
             const ahora = new Date();
-            const hist = [...(d.historial_respuestas || []), { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA${origen ? ` ${origen}` : ""}: el cliente decidió no pagar.\nMotivo: ${motivo}`, enviado_por_correo: false }];
+            const hist = [...(d.historial_respuestas || []), { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CERRADA SIN COBRO${origen ? ` ${origen}` : ""}: el cliente decidió no pagar.\nMotivo: ${motivo}`, enviado_por_correo: false }];
             try {
                 await updateDoc(doc(db, "Cobros", d.id), { estatus: "CANCELADO", alerta_sla_creada: true, motivo_cancelacion: motivo, cancelado_en: ahora, cancelado_por: window.userName, historial_respuestas: hist, ultima_actividad: ahora, actualizado_por: window.userName, fecha_actualizacion: ahora });
-                mostrarToast("Marcada como cancelada por el cliente.", "success"); if (window.currentTicketEditing === d.ticket) limpiarGestorCobro();
+                mostrarToast("Cerrada sin cobro: el cliente desistió.", "success"); if (window.currentTicketEditing === d.ticket) limpiarGestorCobro();
                 avisarAQuienEnvio(d, "CANCELADO", motivo);
             } catch (e) { console.error(e); mostrarToast("No se pudo cancelar. Intenta de nuevo.", "error"); }
         }
@@ -2566,7 +2566,7 @@
             const tel = String(d.cliente?.tel || ""); const telLink = tel.replace(/[^\d+]/g, "").slice(0, 15);
             const r = await new Promise((resolve) => {
                 const prev = llamadasDe(d).slice(-4).map(l => `<li>${esc(fechaHora(new Date(l.fecha)))} · ${esc(RESULTADOS_LLAMADA[l.resultado] || l.resultado)}${l.compromiso ? ` (${esc(fechaCorta(l.compromiso))})` : ""} · ${esc(l.por || "")}</li>`).join("");
-                const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="ll-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="ll-titulo">Llamada de seguimiento</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p style="margin:0 0 4px;"><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` · Orden ${esc(ordenDe(d))}` : ""} · Q ${fmtQ(d.total)}</p><p class="muted" style="margin:0 0 12px; font-size:13px;">${telLink ? `<a href="tel:${esc(telLink)}"><i class="fas fa-phone"></i> ${esc(tel)}</a>` : esc(tel || "Sin teléfono")}${resumenLlamadas(d) ? ` · ${esc(resumenLlamadas(d))}` : ""}</p>${prev ? `<ul class="ll-prev">${prev}</ul>` : ""}<div class="opciones-motivo"><label class="opcion-motivo"><input type="radio" name="ll-res" value="PAGARA"> <span><b>Va a pagar</b></span></label><label class="opcion-motivo"><input type="radio" name="ll-res" value="NO_CONTESTO"> <span><b>No contestó</b> <small class="muted">intento ${nSin + 1} de ${max}</small></span></label><label class="opcion-motivo"><input type="radio" name="ll-res" value="DESISTIO"> <span><b>Ya no quiere el servicio</b> <small class="muted">se cancela con su motivo</small></span></label><label class="opcion-motivo"><input type="radio" name="ll-res" value="OTRO"> <span><b>Otro</b> <small class="muted">dudas, pidió reenvío, etc.</small></span></label></div><div class="input-group" id="ll-grupo-fecha" hidden style="margin-top:12px;"><label for="ll-fecha">¿Para qué fecha se compromete a pagar? <span class="req">*</span></label><input type="date" id="ll-fecha" min="${hoyISOlocal()}"></div><label class="confirmar" id="ll-grupo-cancelar" hidden style="margin:12px 0 0;"><input type="checkbox" id="ll-cancelar" checked> <span>Es el intento ${nSin + 1} sin respuesta: cancelar con el motivo "No se logró contactar al cliente".</span></label><div class="input-group" style="margin-top:12px;"><label for="ll-nota">Nota <span id="ll-nota-req" class="req" hidden>*</span></label><textarea id="ll-nota" rows="2" maxlength="400" placeholder="Ej. Dejé mensaje de voz / Dice que paga por transferencia"></textarea></div></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Volver</button><button class="btn btn-primary" data-r="1"><i class="fas fa-check"></i> Guardar llamada</button></div></div>`);
+                const { ov, cerrar } = abrirModalDatos(`<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="ll-titulo" style="max-width:560px;"><div class="modal-head"><h3 id="ll-titulo">Llamada de seguimiento</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body"><p style="margin:0 0 4px;"><b>${esc(d.cliente?.contacto || "Cliente")}</b>${ordenDe(d) ? ` · Orden ${esc(ordenDe(d))}` : ""} · Q ${fmtQ(d.total)}</p><p class="muted" style="margin:0 0 12px; font-size:13px;">${telLink ? `<a href="tel:${esc(telLink)}"><i class="fas fa-phone"></i> ${esc(tel)}</a>` : esc(tel || "Sin teléfono")}${resumenLlamadas(d) ? ` · ${esc(resumenLlamadas(d))}` : ""}</p>${prev ? `<ul class="ll-prev">${prev}</ul>` : ""}<div class="opciones-motivo"><label class="opcion-motivo"><input type="radio" name="ll-res" value="PAGARA"> <span><b>Va a pagar</b></span></label><label class="opcion-motivo"><input type="radio" name="ll-res" value="NO_CONTESTO"> <span><b>No contestó</b> <small class="muted">intento ${nSin + 1} de ${max}</small></span></label><label class="opcion-motivo"><input type="radio" name="ll-res" value="DESISTIO"> <span><b>Ya no quiere el servicio</b> <small class="muted">se cierra sin cobro, con su motivo</small></span></label><label class="opcion-motivo"><input type="radio" name="ll-res" value="OTRO"> <span><b>Otro</b> <small class="muted">dudas, pidió reenvío, etc.</small></span></label></div><div class="input-group" id="ll-grupo-fecha" hidden style="margin-top:12px;"><label for="ll-fecha">¿Para qué fecha se compromete a pagar? <span class="req">*</span></label><input type="date" id="ll-fecha" min="${hoyISOlocal()}"></div><label class="confirmar" id="ll-grupo-cancelar" hidden style="margin:12px 0 0;"><input type="checkbox" id="ll-cancelar" checked> <span>Es el intento ${nSin + 1} sin respuesta: cerrar sin cobro con el motivo "No se logró contactar al cliente".</span></label><div class="input-group" style="margin-top:12px;"><label for="ll-nota">Nota <span id="ll-nota-req" class="req" hidden>*</span></label><textarea id="ll-nota" rows="2" maxlength="400" placeholder="Ej. Dejé mensaje de voz / Dice que paga por transferencia"></textarea></div></div><div class="modal-actions"><button class="btn btn-outline" data-r="0">Volver</button><button class="btn btn-primary" data-r="1"><i class="fas fa-check"></i> Guardar llamada</button></div></div>`);
                 const fin = (v) => { cerrar(); resolve(v); };
                 ov.addEventListener("cerrar", () => fin(null));
                 ov.addEventListener("change", (e) => { if (e.target.name !== "ll-res") return; const v = e.target.value; ov.querySelector("#ll-grupo-fecha").hidden = v !== "PAGARA"; ov.querySelector("#ll-grupo-cancelar").hidden = !(v === "NO_CONTESTO" && nSin + 1 >= max); ov.querySelector("#ll-nota-req").hidden = v !== "OTRO"; if (v === "PAGARA") ov.querySelector("#ll-fecha").focus(); });
@@ -2589,13 +2589,13 @@
             if (r.res === "PAGARA") act.compromiso_pago = { fecha: r.fecha, registrado_por: window.userName, registrado_en: ahora.toISOString() };
             if (motivoCancelar) {
                 act.estatus = "CANCELADO"; act.alerta_sla_creada = true; act.motivo_cancelacion = motivoCancelar; act.cancelado_en = ahora; act.cancelado_por = window.userName;
-                act.historial_respuestas = [...hist, { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA: el cliente decidió no pagar.\nMotivo: ${motivoCancelar}`, enviado_por_correo: false }];
+                act.historial_respuestas = [...hist, { tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CERRADA SIN COBRO: el cliente decidió no pagar.\nMotivo: ${motivoCancelar}`, enviado_por_correo: false }];
             }
             try {
                 await updateDoc(doc(db, "Cobros", id), act);
-                if (d.agente && d.agente !== window.userName) window.crearNotificacionSistema(d.ticket, d.campaña, d.agente, "NUEVA_RESPUESTA", `${window.userName} llamó al cliente de ${etiquetaSol(d)}: ${motivoCancelar ? "cancelada (" + motivoCancelar + ")" : RESULTADOS_LLAMADA[r.res].toLowerCase()}${r.res === "PAGARA" ? " el " + fechaCorta(r.fecha) : ""}.`);
+                if (d.agente && d.agente !== window.userName) window.crearNotificacionSistema(d.ticket, d.campaña, d.agente, "NUEVA_RESPUESTA", `${window.userName} llamó al cliente de ${etiquetaSol(d)}: ${motivoCancelar ? "cerrada sin cobro (" + motivoCancelar + ")" : RESULTADOS_LLAMADA[r.res].toLowerCase()}${r.res === "PAGARA" ? " el " + fechaCorta(r.fecha) : ""}.`);
                 if (motivoCancelar) avisarAQuienEnvio(d, "CANCELADO", motivoCancelar, d.agente !== window.userName ? d.agente : "");
-                mostrarToast(motivoCancelar ? "Llamada registrada y solicitud cancelada." : "Llamada registrada.", "success");
+                mostrarToast(motivoCancelar ? "Llamada registrada y solicitud cerrada sin cobro." : "Llamada registrada.", "success");
             } catch (e) { console.error(e); mostrarToast("No se pudo registrar la llamada. Intenta de nuevo.", "error"); }
         };
 
@@ -2681,7 +2681,7 @@
                 const extra = d.estatus === "CANCELADO" && d.motivo_cancelacion ? ` · Motivo: ${esc(d.motivo_cancelacion)}` : "";
                 return `<li>${badgeEstatus(d.estatus)}<span class="hc-datos"><b>Q ${fmtQ(d.total || 0)}</b> · ${ordenDe(d) ? `Orden ${esc(ordenDe(d))}` : "Sin orden"} · ${esc(hace(d.fechaFormateada))}<br>Envió ${esc(env)}${tiene !== env ? ` · La tiene ${esc(tiene)}` : ""}${extra}</span><button type="button" class="btn btn-outline btn-sm" onclick="abrirVisor(${js(d.id)})"><i class="fas fa-eye"></i> Ver</button></li>`;
             };
-            const resumenAnt = () => { const c = {}; ant.forEach(({ d }) => { const k = motorDe(d.estatus) === "EXITO" ? "pagado" : d.estatus === "CANCELADO" ? "cancelado" : "cerrado sin cobro"; c[k] = (c[k] || 0) + 1; }); return Object.entries(c).map(([k, v]) => `${v} ${k === "pagado" ? (v === 1 ? "pagado" : "pagados") : k === "cancelado" ? (v === 1 ? "cancelado" : "cancelados") : k}`).join(", "); };
+            const resumenAnt = () => { const c = {}; ant.forEach(({ d }) => { const k = motorDe(d.estatus) === "EXITO" ? "pagado" : d.estatus === "CANCELADO" ? "cerrado sin cobro" : "completado sin sumar Q"; c[k] = (c[k] || 0) + 1; }); return Object.entries(c).map(([k, v]) => `${v} ${k === "pagado" ? (v === 1 ? "pagado" : "pagados") : k === "cerrado sin cobro" ? (v === 1 ? "cerrado sin cobro" : "cerrados sin cobro") : (v === 1 ? "completado sin sumar Q" : "completados sin sumar Q")}`).join(", "); };
             const titulo = ab.length ? (ab.length === 1 ? "Este cliente ya tiene una solicitud abierta" : `Este cliente ya tiene ${ab.length} solicitudes abiertas`) : `Este cliente tiene ${ant.length === 1 ? "un cobro anterior" : ant.length + " cobros anteriores"}`;
             const lista = [...ab.slice(0, 3), ...ant.slice(0, ab.length ? 2 : 3)];
             const quedan = m.length - lista.length;
@@ -3135,7 +3135,7 @@
             if (metodo === "Anular" || metodo === "Cancelar") {
                 const nombreCli = document.getElementById("cli-contacto").value.trim();
                 const r = await window.pedirCierreNegativo(metodo, nombreCli ? `cobro de ${nombreCli}` : "esta gestión"); if (!r) return;
-                if (r.accion !== metodo) { if (r.accion === "Cancelar" && serviciosTemporales.length === 0 && window.modoCobro !== "RAPIDO") return mostrarToast("Para marcarla como cancelada, agrega el servicio que el cliente no quiso pagar.", "warning"); metodo = r.accion; }
+                if (r.accion !== metodo) { if (r.accion === "Cancelar" && serviciosTemporales.length === 0 && window.modoCobro !== "RAPIDO") return mostrarToast("Para cerrarla sin cobro, agrega el servicio que el cliente no quiso pagar.", "warning"); metodo = r.accion; }
                 if (metodo === "Anular") motivoAnulacion = r.motivo; else motivoCancelacion = r.motivo;
             }
 
@@ -3177,7 +3177,7 @@
                 if (esEnvio && descuento) datos.historial_respuestas.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `🏷️ Descuento de Q ${fmtQ(descuento.monto)}${descuento.tipo === "PORCENTAJE" ? ` (${descuento.valor}%)` : ""} sobre Q ${fmtQ(subtotal)}. Total a pagar: Q ${fmtQ(total)}.\nMotivo: ${descuento.motivo}`, enviado_por_correo: false });
                 if (metodo === "WhatsApp") datos.motivo_whatsapp = motivoWa.trim();
                 if (metodo === "Pausa") datos.motivo_pausa = motivoPausa.trim();
-                if (metodo === "Cancelar") { datos.alerta_sla_creada = true; datos.motivo_cancelacion = motivoCancelacion; datos.cancelado_en = ahora; datos.cancelado_por = window.userName; datos.historial_respuestas.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA: el cliente decidió no pagar.\nMotivo: ${motivoCancelacion}`, enviado_por_correo: false }); }
+                if (metodo === "Cancelar") { datos.alerta_sla_creada = true; datos.motivo_cancelacion = motivoCancelacion; datos.cancelado_en = ahora; datos.cancelado_por = window.userName; datos.historial_respuestas.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CERRADA SIN COBRO: el cliente decidió no pagar.\nMotivo: ${motivoCancelacion}`, enviado_por_correo: false }); }
                 if (metodo === "Anular") { datos.motivo_anulacion = motivoAnulacion.trim(); datos.historial_respuestas.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `🚫 SOLICITUD ANULADA DESDE LA PANTALLA DE GESTIÓN.\nMotivo: ${motivoAnulacion.trim()}`, enviado_por_correo: false }); }
 
                 await setDoc(doc(db, "Cobros", ticketId), datos, { merge: true });
@@ -3199,7 +3199,7 @@
                     mostrarToast("Selecciona el grupo en WhatsApp.", "success");
                 } else if (metodo === "Pausa") { mostrarToast("Pausada.", "success"); }
                 else if (metodo === "Anular") { mostrarToast("Anulada.", "success"); avisarAQuienEnvio(existente, "ANULADO", motivoAnulacion.trim()); }
-                else if (metodo === "Cancelar") { mostrarToast("Marcada como cancelada por el cliente.", "success"); avisarAQuienEnvio(existente, "CANCELADO", motivoCancelacion); }
+                else if (metodo === "Cancelar") { mostrarToast("Cerrada sin cobro: el cliente desistió.", "success"); avisarAQuienEnvio(existente, "CANCELADO", motivoCancelacion); }
 
                 limpiarGestorCobro(); if (esEnvio) { const m = document.querySelector("main, .main, #main-content"); (m && m.scrollHeight > m.clientHeight ? m : window).scrollTo({ top: 0, behavior: "smooth" }); } // se queda en Nuevo cobro, listo para el siguiente
             } catch (e) {
@@ -3421,15 +3421,15 @@
                 aplicarCierre(d, r, act, hE, window.userName);
             }
             if (motorDe(nE) === "CERRADO" && motorDe(d.estatus) !== "CERRADO") {
-                const r = await window.pedirMotivo({ tipo: "cierre", titulo: `${nE}: ${etiquetaSol(d)}`, texto: "Se cierra como gestionada, pero su monto no suma en los totales. Indica a dónde se trasladó o por qué.", boton: "Cerrar sin cobro" }); if (!r) return;
+                const r = await window.pedirMotivo({ tipo: "cierre", titulo: `${nE}: ${etiquetaSol(d)}`, texto: "Queda como completada, pero su monto no suma en los totales. Indica a dónde se trasladó o por qué.", boton: "Completar sin sumar Q", claseBoton: "btn-primary" }); if (!r) return;
                 const m = r.motivo.trim(); act.motivo_cierre = m;
-                hE.push({ tipo: "agente", fecha: new Date().toISOString(), agente: window.userName, mensaje: `☑️ Cerrada sin cobro (${nE}). No suma en los totales.\nMotivo: ${m}`, enviado_por_correo: false });
+                hE.push({ tipo: "agente", fecha: new Date().toISOString(), agente: window.userName, mensaje: `☑️ Completada sin sumar Q (${nE}). No suma en los totales.\nMotivo: ${m}`, enviado_por_correo: false });
             }
             if ((nE === "ANULADO" || nE === "CANCELADO") && d.estatus !== nE) {
                 const r = await window.pedirCierreNegativo(nE === "ANULADO" ? "Anular" : "Cancelar", etiquetaSol(d)); if (!r) return;
                 const ahora = new Date();
                 if (r.accion === "Anular") { act.estatus = "ANULADO"; act.motivo_anulacion = r.motivo; hE.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `🚫 ANULADA (error interno). \nMotivo: ${r.motivo}`, enviado_por_correo: false }); }
-                else { act.estatus = "CANCELADO"; act.alerta_sla_creada = true; act.motivo_cancelacion = r.motivo; act.cancelado_en = ahora; act.cancelado_por = window.userName; hE.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CANCELADA: el cliente decidió no pagar.\nMotivo: ${r.motivo}`, enviado_por_correo: false }); }
+                else { act.estatus = "CANCELADO"; act.alerta_sla_creada = true; act.motivo_cancelacion = r.motivo; act.cancelado_en = ahora; act.cancelado_por = window.userName; hE.push({ tipo: "agente", fecha: ahora.toISOString(), agente: window.userName, mensaje: `✖️ CERRADA SIN COBRO: el cliente decidió no pagar.\nMotivo: ${r.motivo}`, enviado_por_correo: false }); }
             }
             try {
                 if (hE.length > 0) act.historial_respuestas = [...(d.historial_respuestas || []), ...hE];
@@ -3939,7 +3939,8 @@
             const quien = (h, f) => h ? ` · ${h.agente}, ${hace(new Date(h.fecha))}` : (f ? ` · ${hace(f)}` : "");
             if (m === "ERROR") return { clave: "ERROR", paso: 1, texto: fueRebote(d) ? `Rebotó${d.rebote?.por ? ` · marcó ${d.rebote.por}, ${hace(new Date(d.rebote.fecha))}` : ""}` : "No se pudo enviar" };
             if (m === "EXITO") return { clave: "PAGADO", paso: 4, texto: "Pago verificado" + quien(ult("COMPLETAR"), toDate(d.completado_en)) };
-            if (m === "CERRADO" || m === "INACTIVO") return { clave: "CERRADA", paso: 0, texto: "" };
+            if (m === "CERRADO") return { clave: "TRASLADO", paso: 4, texto: "Completada · no suma Q" + (d.motivo_cierre ? ` · ${d.motivo_cierre}` : "") };
+            if (m === "INACTIVO") return { clave: "CERRADA", paso: 0, texto: "" };
             if (d.estatus === "COMPROBANTE RECIBIDO" || (d.estatus !== "RECIBIDO" && d.estatus !== "ENVIADO" && d.comprobante_en)) return { clave: "COMPROBANTE", paso: 3, texto: "Con comprobante" + quien(ult("COMPROBANTE"), toDate(d.comprobante_en)) };
             if (d.estatus === "RECIBIDO" || (d.estatus !== "ENVIADO" && d.primera_respuesta_en)) return { clave: "RESPONDIO", paso: 2, texto: "Respondió" + quien(ult("RESPONDIO"), toDate(d.primera_respuesta_en)) };
             if (!fueEnviada(d)) return { clave: "OTRA", paso: 0, texto: "" };
@@ -4221,7 +4222,7 @@
                 const lA = document.getElementById("lista-tipos-servicio");
                 if (lA) lA.innerHTML = tipos.map(t => `<div class="fila"><div class="info"><i class="fas fa-tag" style="color:var(--azul);"></i> <span>${esc(t)}${t === "Diagnóstico" ? `<small>Precio fijo: Q ${fmtQ(window.configSistema?.precio_diagnostico ?? 175)}</small>` : t === "Presupuesto" ? "<small>No pide datos del cliente</small>" : ""}</span></div>${btnQuitar(`eliminarTipoServicio(${js(t)})`, `Quitar ${t}`)}</div>`).join("") || vacia("Sin tipos de servicio.");
 
-                const cL = { "ESPERA": "⏳ En espera", "EXITO": "✅ Éxito", "ERROR": "🚨 Error", "CERRADO": "☑️ Cerrado sin cobro", "INACTIVO": "⏸️ Inactivo" };
+                const cL = { "ESPERA": "⏳ En espera", "EXITO": "✅ Éxito", "ERROR": "🚨 Error", "CERRADO": "☑️ Completado (no suma Q)", "INACTIVO": "⏸️ Inactivo" };
                 const lCE = document.getElementById("lista-categorias-estatus");
                 if (lCE) lCE.innerHTML = catsEst.map(c => { const n = estSis.filter(e => estCats[e] === c).length; return `<div class="fila"><div class="info"><i class="fas fa-folder" style="color:var(--texto-3);"></i><span><b>${esc(c)}</b><small>${cL[catComp[c]] || cL.ESPERA} · ${n} estatus</small></span></div>${c === "General" ? '<span class="badge badge-suave">Base</span>' : btnQuitar(`eliminarCategoriaEstatus(${js(c)})`, `Eliminar ${c}`)}</div>`; }).join("");
 
@@ -4458,7 +4459,7 @@
         // PREFERENCIAS DEL USUARIO (Dashboard y columnas de Seguimientos)
         // Se guardan en Usuarios/{id}.preferencias y, de respaldo, en este navegador.
         // =====================================================================
-        const WIDGETS_KPI = [["abiertas", "Abiertas"], ["enviados", "Cobros enviados"], ["monto", "Monto gestionado"], ["cobrado", "Monto completado"], ["pendiente", "Monto pendiente por completar"], ["espera", "En espera del cliente"], ["completadas", "Completadas"], ["canceladas", "Canceladas por el cliente"], ["sin_cobro", "Cerradas sin cobro"]];
+        const WIDGETS_KPI = [["abiertas", "Abiertas"], ["enviados", "Cobros enviados"], ["monto", "Monto gestionado"], ["cobrado", "Monto completado"], ["pendiente", "Monto pendiente por completar"], ["espera", "En espera del cliente"], ["completadas", "Completadas"], ["canceladas", "Cerradas sin cobro (el cliente desistió)"], ["sin_cobro", "Completadas sin sumar Q (traslados)"]];
         const WIDGETS_BLOQUE = [["g-estatus", "Gráfica: solicitudes por estatus"], ["g-agentes", "Gráfica: monto por agente"], ["g-envios", "Gráfica: cobros enviados por día"], ["productividad", "Tabla: productividad del equipo"], ["antiguedad", "Dinero pendiente por antigüedad"], ["conversion", "Conversión y motivos de no cobro"], ["calidad", "Calidad de captura por agente"], ["make", "Uso de Make (solo administrador)"]];
         const PREF_DEFECTO = {
             dashboard: { periodo: "mes", kpis: ["abiertas", "enviados", "monto", "espera", "completadas"], kpis_orden: WIDGETS_KPI.map(w => w[0]), bloques: ["g-estatus", "g-agentes", "g-envios", "productividad", "antiguedad", "conversion", "calidad", "make"], bloques_orden: WIDGETS_BLOQUE.map(w => w[0]), bloques_conocidos: WIDGETS_BLOQUE.map(w => w[0]) },
@@ -4635,7 +4636,7 @@
             }).join("")}</ul>`;
         }
         // Registrar un rebote: se pega el correo (o el aviso de Outlook) y se marca la solicitud.
-        const ESTATUS_SIN_REBOTE = { EXITO: "Ya está completada.", CERRADO: "Ya está cerrada.", INACTIVO: "Está pausada, cancelada o anulada." };
+        const ESTATUS_SIN_REBOTE = { EXITO: "Ya está completada.", CERRADO: "Ya está completada (no suma Q).", INACTIVO: "Está pausada, cerrada sin cobro o anulada." };
         window.registrarRebote = async () => {
             const inp = document.getElementById("rev-rebote"); const texto = (inp.value || "").trim();
             if (!texto) { inp.focus(); return mostrarToast("Pega el correo que rebotó.", "warning"); }
@@ -4870,21 +4871,21 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
                 const m = motorDe(d.estatus), t = Number(d.total) || 0; f.env++;
                 const sumar = (tipo, mot) => { const k = tipo + "|" + (String(mot || "").trim() || "Sin motivo"); motivos[k] = motivos[k] || { n: 0, q: 0 }; motivos[k].n++; motivos[k].q += t; };
                 if (m === "EXITO") { f.cob++; f.qCob += t; }
-                else if (d.estatus === "CANCELADO") { f.can++; f.qNo += t; sumar("Cancelada", d.motivo_cancelacion); }
-                else if (m === "CERRADO") { f.sin++; sumar("Sin cobro", d.motivo_cierre); }
+                else if (d.estatus === "CANCELADO") { f.can++; f.qNo += t; sumar("Cerrada sin cobro", d.motivo_cancelacion); }
+                else if (m === "CERRADO") { f.sin++; }
                 else if (d.estatus === "ANULADO") f.anu++;
                 else f.proc++;
             });
             const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
             const nombres = Object.keys(filas).sort((a, b) => filas[b].env - filas[a].env || a.localeCompare(b));
             const c = (v) => `<td class="num">${v ? v.toLocaleString("es-GT") : '<span class="muted">0</span>'}</td>`;
-            const conv = (f) => `<td class="num"><b>${pct(f.cob, f.env - f.anu)}%</b></td>`;
-            const fila = (n, f) => `<tr><td><b>${esc(n)}</b></td>${c(f.env)}${c(f.cob)}${c(f.proc)}${c(f.can)}${c(f.sin)}${c(f.anu)}${conv(f)}<td class="num">${esc(qMoneda(f.qCob))}</td><td class="num"${f.qNo ? ' style="color:#8A4F5C; font-weight:600;"' : ""}>${f.qNo ? esc(qMoneda(f.qNo)) : '<span class="muted">Q 0.00</span>'}</td></tr>`;
+            const conv = (f) => `<td class="num"><b>${pct(f.cob + f.sin, f.env - f.anu)}%</b></td>`;
+            const fila = (n, f) => `<tr><td><b>${esc(n)}</b></td>${c(f.env)}${c(f.cob)}${c(f.sin)}${c(f.proc)}${c(f.can)}${c(f.anu)}${conv(f)}<td class="num">${esc(qMoneda(f.qCob))}</td><td class="num"${f.qNo ? ' style="color:#8A4F5C; font-weight:600;"' : ""}>${f.qNo ? esc(qMoneda(f.qNo)) : '<span class="muted">Q 0.00</span>'}</td></tr>`;
             tb.innerHTML = nombres.length ? nombres.map(n => fila(n, filas[n])).join("") : `<tr><td colspan="10" class="vacio">No se enviaron cobros en este periodo.</td></tr>`;
             const T = nombres.reduce((s, n) => { Object.keys(s).forEach(k => s[k] += filas[n][k]); return s; }, { env: 0, cob: 0, proc: 0, can: 0, sin: 0, anu: 0, qCob: 0, qNo: 0 });
             document.getElementById("pie-conversion").innerHTML = nombres.length > 1 ? fila("Total", T).replace("<b>Total</b>", "Total") : "";
             const lista = Object.entries(motivos).sort((a, b) => b[1].n - a[1].n || b[1].q - a[1].q).slice(0, 8); const max = lista[0]?.[1].n || 1;
-            document.getElementById("motivos-nc").innerHTML = lista.length ? `<h4><i class="fas fa-user-xmark" style="color:#8A4F5C;"></i> Por qué no se cobró</h4><ul class="barras">${lista.map(([k, v]) => { const [tipo, m] = k.split("|"); return `<li><span>${esc(m)}<span class="tipo">${esc(tipo)}</span></span><span class="barra" style="--c:${tipo === "Cancelada" ? "#8A4F5C" : "#5B4A99"};"><i style="width:${Math.max(4, v.n / max * 100)}%"></i></span><span class="num">${v.n} · ${esc(qMoneda(v.q))}</span></li>`; }).join("")}</ul>` : "";
+            document.getElementById("motivos-nc").innerHTML = lista.length ? `<h4><i class="fas fa-user-xmark" style="color:#8A4F5C;"></i> Por qué no se cobró</h4><ul class="barras">${lista.map(([k, v]) => { const [tipo, m] = k.split("|"); return `<li><span>${esc(m)}<span class="tipo">${esc(tipo)}</span></span><span class="barra" style="--c:#8A4F5C;"><i style="width:${Math.max(4, v.n / max * 100)}%"></i></span><span class="num">${v.n} · ${esc(qMoneda(v.q))}</span></li>`; }).join("")}</ul>` : "";
         }
 
         // 1. Calidad de captura: solicitudes que hubo que corregir, reenviar o que rebotaron, por quien las ingresó.
@@ -4952,7 +4953,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
                 const m = motorDe(d.estatus);
                 if (d.estatus === "CANCELADO") { canceladas++; perdido += Number(d.total) || 0; return; }
                 if (m === "INACTIVO") return;
-                if (m === "CERRADO") { sinCobro++; return; } // gestionada y cerrada, pero su monto no suma
+                if (m === "CERRADO") { sinCobro++; return; } // completada (trasladada), pero su monto no suma
                 if (m === "ESPERA" || m === "ERROR") { abiertas++; pendiente += Number(d.total) || 0; }
                 if (m === "ESPERA") espera++;
                 if (m === "EXITO") { completadas++; cobrado += Number(d.total) || 0; }
@@ -4961,7 +4962,8 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
             });
             document.getElementById("kpi-tickets").innerText = abiertas;
             document.getElementById("kpi-monto").innerText = "Q " + monto.toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            document.getElementById("kpi-espera").innerText = espera; document.getElementById("kpi-completados").innerText = completadas;
+            document.getElementById("kpi-espera").innerText = espera; document.getElementById("kpi-completados").innerText = completadas + sinCobro;
+            { const a = document.getElementById("kpi-comp-cobro"), b = document.getElementById("kpi-comp-sinq"); if (a) a.innerText = completadas; if (b) b.innerText = sinCobro; }
             const kS = document.getElementById("kpi-sin-cobro"); if (kS) kS.innerText = sinCobro;
             document.getElementById("kpi-canceladas").innerText = canceladas; document.getElementById("kpi-canceladas-q").innerText = "Q " + perdido.toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             const q = (v) => "Q " + v.toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -5005,7 +5007,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
                 const serv = (d.servicios || []).map(s => `[${s.tipo}] ${s.producto || ""} ${s.marca || ""} ${s.modelo || ""} - ${s.detalle} (Q${s.precio})`).join(" | ");
                 const marcas = [...new Set((d.servicios || []).map(s => s.marca).filter(Boolean))].join(", ");
                 const comp = comprobantesDe(d);
-                return { "ORDEN DE SERVICIO": ordenDe(d) || "Pendiente", "TIPO": d.tipo_cobro === "RAPIDO" ? "Pago rápido" : "Cobro completo", "FECHA": d.fechaFormateada ? d.fechaFormateada.toLocaleString() : "N/A", "ÚLTIMA ACTIVIDAD": fmtFecha(d.ultima_actividad), "ESTATUS": d.estatus || "N/A", "CATEGORÍA": window.configCatalogos?.estatus_categorias?.[d.estatus] || "Sin categoría", "MOTOR": motorDe(d.estatus), "AGENTE": d.agente || "N/A", "CAMPAÑA": d.campaña || "N/A", "TEMPERAMENTO": d.prioridad?.temperamento || "Normal", "OBS. INTERNAS": d.prioridad?.observaciones_internas || "Ninguna", "¿SE OFRECIÓ FECHA?": d.prioridad?.fecha_ofrecida === "SI" ? "Sí" : d.prioridad?.fecha_ofrecida === "NO" ? "No" : "Sin registrar", "FECHA ESTABLECIDA": d.prioridad?.fecha_establecida ? d.prioridad.fecha_establecida.split("-").reverse().join("/") : "N/A", "CLIENTE": d.cliente?.contacto || "N/A", "NIT CLIENTE": d.cliente?.nit || "C/F", "TELÉFONO": d.cliente?.tel || "N/A", "CORREO": d.cliente?.correo || "N/A", "DIRECCIÓN": d.cliente?.dir || "N/A", "OBS. TÉCNICO": d.cliente?.obs_tec || "Ninguna", "SERVICIOS": serv || "Sin servicios", "MARCAS": marcas || "N/A", "SUBTOTAL (Q)": Number(d.subtotal ?? d.total) || 0, "DESCUENTO (Q)": Number(d.descuento?.monto) || 0, "MOTIVO DESCUENTO": d.descuento?.motivo || "N/A", "TOTAL (Q)": Number(d.total) || 0, "RAZÓN SOCIAL": d.facturacion?.nombre || "C/F", "NIT FACTURA": d.facturacion?.nit || "C/F", "MÉTODO ENVÍO": d.metodoEnvio || "N/A", "MÉTODO PAGO": d.pago_metodo || "N/A", "MOTIVO": (d.estatus === "CANCELADO" ? d.motivo_cancelacion : d.estatus === "ANULADO" ? d.motivo_anulacion : d.estatus === "PAUSADO" ? d.motivo_pausa : motorDe(d.estatus) === "CERRADO" ? d.motivo_cierre : "") || "N/A", "TIPO DE CIERRE": d.estatus === "CANCELADO" ? "Cancelada por el cliente (dinero perdido)" : d.estatus === "ANULADO" ? "Anulada (error interno)" : motorDe(d.estatus) === "CERRADO" ? "Cerrada sin cobro" : motorDe(d.estatus) === "EXITO" ? "Cobrada" : "N/A", "LINK DE PAGO": (Array.isArray(d.pago_links) && d.pago_links.length > 1 ? d.pago_links.map(x => `Q ${(Number(x.monto) || 0).toFixed(2)} ${x.link}`).join(" | ") : d.pago_link) || "N/A", "COMPROBANTES": comp.length ? comp.join(", ") : "N/A", "HISTORIAL MSJS": (d.historial_respuestas || []).length };
+                return { "ORDEN DE SERVICIO": ordenDe(d) || "Pendiente", "TIPO": d.tipo_cobro === "RAPIDO" ? "Pago rápido" : "Cobro completo", "FECHA": d.fechaFormateada ? d.fechaFormateada.toLocaleString() : "N/A", "ÚLTIMA ACTIVIDAD": fmtFecha(d.ultima_actividad), "ESTATUS": d.estatus || "N/A", "CATEGORÍA": window.configCatalogos?.estatus_categorias?.[d.estatus] || "Sin categoría", "MOTOR": motorDe(d.estatus), "AGENTE": d.agente || "N/A", "CAMPAÑA": d.campaña || "N/A", "TEMPERAMENTO": d.prioridad?.temperamento || "Normal", "OBS. INTERNAS": d.prioridad?.observaciones_internas || "Ninguna", "¿SE OFRECIÓ FECHA?": d.prioridad?.fecha_ofrecida === "SI" ? "Sí" : d.prioridad?.fecha_ofrecida === "NO" ? "No" : "Sin registrar", "FECHA ESTABLECIDA": d.prioridad?.fecha_establecida ? d.prioridad.fecha_establecida.split("-").reverse().join("/") : "N/A", "CLIENTE": d.cliente?.contacto || "N/A", "NIT CLIENTE": d.cliente?.nit || "C/F", "TELÉFONO": d.cliente?.tel || "N/A", "CORREO": d.cliente?.correo || "N/A", "DIRECCIÓN": d.cliente?.dir || "N/A", "OBS. TÉCNICO": d.cliente?.obs_tec || "Ninguna", "SERVICIOS": serv || "Sin servicios", "MARCAS": marcas || "N/A", "SUBTOTAL (Q)": Number(d.subtotal ?? d.total) || 0, "DESCUENTO (Q)": Number(d.descuento?.monto) || 0, "MOTIVO DESCUENTO": d.descuento?.motivo || "N/A", "TOTAL (Q)": Number(d.total) || 0, "RAZÓN SOCIAL": d.facturacion?.nombre || "C/F", "NIT FACTURA": d.facturacion?.nit || "C/F", "MÉTODO ENVÍO": d.metodoEnvio || "N/A", "MÉTODO PAGO": d.pago_metodo || "N/A", "MOTIVO": (d.estatus === "CANCELADO" ? d.motivo_cancelacion : d.estatus === "ANULADO" ? d.motivo_anulacion : d.estatus === "PAUSADO" ? d.motivo_pausa : motorDe(d.estatus) === "CERRADO" ? d.motivo_cierre : "") || "N/A", "TIPO DE CIERRE": d.estatus === "CANCELADO" ? "Cerrada sin cobro: el cliente desistió (dinero perdido)" : d.estatus === "ANULADO" ? "Anulada (error interno)" : motorDe(d.estatus) === "CERRADO" ? "Completada sin sumar Q (traslado)" : motorDe(d.estatus) === "EXITO" ? "Completada con cobro" : "N/A", "LINK DE PAGO": (Array.isArray(d.pago_links) && d.pago_links.length > 1 ? d.pago_links.map(x => `Q ${(Number(x.monto) || 0).toFixed(2)} ${x.link}`).join(" | ") : d.pago_link) || "N/A", "COMPROBANTES": comp.length ? comp.join(", ") : "N/A", "HISTORIAL MSJS": (d.historial_respuestas || []).length };
             });
             const ws = XLSX.utils.json_to_sheet(filas); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Dashboard"); XLSX.writeFile(wb, `Reporte_Dashboard_${Date.now()}.xlsx`); mostrarToast("Exportado a Excel.", "success");
         };
