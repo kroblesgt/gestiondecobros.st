@@ -2974,14 +2974,38 @@
             "La factura correspondiente a su pago ya fue enviada.", "",
             "Para cualquier consulta, estamos a su disposición por este medio o al PBX 2419-8888.", "",
             "Atentamente,"].join("\n") }];
-        const VARIABLES_OUTLOOK = { saludo: "Buenos días / Buenas tardes, según la hora", cliente: "Nombre del cliente", orden: "Número(s) de orden", orden_texto: "\"su orden de servicio No. …\" (o \"sus órdenes…\")", fecha: "Fecha programada, con el día", total: "Total en quetzales", agente: "Tu nombre" };
-        const plantillasOutlook = () => { const l = window.configCatalogos?.plantillas_outlook; return Array.isArray(l) && l.length ? l : PLANTILLAS_OUTLOOK_DEFECTO; };
+        // Incluidas en la app: aparecen aunque el equipo ya tenga sus propias plantillas (se pueden editar o quitar).
+        const PLANTILLAS_OUTLOOK_SISTEMA = [{ nombre: "Pago pendiente: recordatorio", texto: [
+            "{{saludo}}, {{cliente}}:", "",
+            "Esperamos que se encuentre muy bien. Le escribimos de Servicio Técnico Distelsa por la solicitud de servicio de su {{equipo}}.", "",
+            "El {{fecha_envio}} le enviamos la solicitud de pago por {{total}} y, a la fecha, aún no hemos recibido su pago ni el comprobante. Para ingresar su orden de servicio necesitamos el comprobante de pago.", "",
+            "Si ya realizó el pago, le agradeceremos responder este correo con la foto o el PDF del comprobante. En cuanto lo recibamos, ingresamos su orden y continuamos con su servicio.", "",
+            "Si aún no lo ha realizado, le compartimos nuevamente los datos para su pago:", "",
+            "{{datos_pago}}", "",
+            "Si tiene alguna duda sobre el monto o el servicio, responda este correo y con gusto le ayudamos.", "",
+            "Atentamente,"].join("\n") }, { nombre: "Pago pendiente: último aviso", texto: [
+            "{{saludo}}, {{cliente}}:", "",
+            "Le escribimos de Servicio Técnico Distelsa por la solicitud de servicio de su {{equipo}}.", "",
+            "El {{fecha_envio}} le enviamos la solicitud de pago por {{total}}. Desde entonces hemos intentado comunicarnos con usted por teléfono, sin éxito, y aún no hemos recibido su pago ni el comprobante. Sin el comprobante de pago no podemos ingresar su orden de servicio.", "",
+            "• Si ya pagó, responda este correo con la foto o el PDF del comprobante.", "",
+            "• Si aún no lo ha hecho, estos son los datos para su pago:", "",
+            "{{datos_pago}}", "",
+            "• Si ya no desea continuar, le agradeceremos indicárnoslo respondiendo este correo.", "",
+            "Si no recibimos noticias suyas antes del {{fecha_limite}}, cerraremos esta solicitud. Podrá retomarla cuando lo desee y con gusto le atenderemos.", "",
+            "Atentamente,"].join("\n") }];
+        const VARIABLES_OUTLOOK = { saludo: "Buenos días / Buenas tardes, según la hora", cliente: "Nombre del cliente", equipo: "Equipo del cliente (producto y marca)", fecha_envio: "Fecha en que se envió el cobro", datos_pago: "Cuenta bancaria y/o link de pago, según lo que se le envió", fecha_limite: "Fecha límite para responder (se elige al copiar)", orden: "Número(s) de orden", orden_texto: "\"su orden de servicio No. …\" (o \"sus órdenes…\")", fecha: "Fecha programada, con el día", total: "Total en quetzales", agente: "Tu nombre" };
+        const plantillasOutlook = () => {
+            const l = window.configCatalogos?.plantillas_outlook; const base = Array.isArray(l) && l.length ? l : PLANTILLAS_OUTLOOK_DEFECTO;
+            const quitadas = (window.configCatalogos?.plantillas_outlook_quitadas || []).map(x => String(x).toLowerCase());
+            const tiene = (n) => base.some(x => String(x.nombre).toLowerCase() === n.toLowerCase());
+            return [...base, ...PLANTILLAS_OUTLOOK_SISTEMA.filter(x => !tiene(x.nombre) && !quitadas.includes(x.nombre.toLowerCase()))];
+        };
         const usaVar = (t, v) => new RegExp(`\\{\\{${v}\\}\\}`).test(t);
         window.vistaPreviaOutlook = () => {
             const vars = document.getElementById("po-variables");
             if (vars && !vars.childElementCount) vars.innerHTML = Object.entries(VARIABLES_OUTLOOK).map(([v, t]) => `<code role="button" tabindex="0" title="${esc(t)}" onclick="insertarVariableOutlook('${v}')" onkeydown="if(event.key==='Enter') insertarVariableOutlook('${v}')">{{${v}}}</code>`).join("");
             const p = document.getElementById("po-preview"); if (!p) return;
-            p.textContent = llenarPlantillaOutlook(document.getElementById("po-texto").value, { nombre: "ruben reyes", ordenes: ["1236314"], fecha: "2026-11-28", total: 195 });
+            p.textContent = llenarPlantillaOutlook(document.getElementById("po-texto").value, { nombre: "ruben reyes", ordenes: ["1236314"], fecha: "2026-11-28", total: 195, ejemplo: true });
         };
         window.insertarVariableOutlook = (v) => {
             const ta = document.getElementById("po-texto"); const ins = `{{${v}}}`; const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? ta.value.length;
@@ -3018,7 +3042,8 @@
             const lista = plantillasOutlook().map(x => ({ nombre: x.nombre, texto: x.texto })); const r = lista[i]; if (!r || lista.length < 2) return;
             if (!await window.confirmar({ titulo: "Quitar plantilla", texto: `"${r.nombre}" dejará de aparecer en "Respuesta para Outlook".`, boton: "Quitar" })) return;
             lista.splice(i, 1);
-            try { await setDoc(refCatalogos(), { plantillas_outlook: lista }, { merge: true }); mostrarToast("Plantilla quitada.", "success"); window.cancelarPlantillaOutlook(); } catch (e) { mostrarToast("No se pudo quitar la plantilla.", "error"); }
+            const quitadas = [...new Set([...(window.configCatalogos?.plantillas_outlook_quitadas || []), ...(PLANTILLAS_OUTLOOK_SISTEMA.some(x => x.nombre.toLowerCase() === r.nombre.toLowerCase()) ? [r.nombre] : [])])];
+            try { await setDoc(refCatalogos(), { plantillas_outlook: lista, plantillas_outlook_quitadas: quitadas }, { merge: true }); mostrarToast("Plantilla quitada.", "success"); window.cancelarPlantillaOutlook(); } catch (e) { mostrarToast("No se pudo quitar la plantilla.", "error"); }
         };
 
         // ---- Celular: cada celda lleva el nombre de su columna (se muestra en la vista de tarjetas) ----
@@ -3038,7 +3063,7 @@
             const vars = document.getElementById("mp-variables");
             if (vars && !vars.childElementCount) vars.innerHTML = Object.entries(VARIABLES_OUTLOOK).map(([v, t]) => `<code role="button" tabindex="0" title="${esc(t)}" onclick="insertarVariableMia('${v}')" onkeydown="if(event.key==='Enter') insertarVariableMia('${v}')">{{${v}}}</code>`).join("");
             const p = document.getElementById("mp-preview"); if (!p) return;
-            p.textContent = llenarPlantillaOutlook(document.getElementById("mp-texto").value, { nombre: "ruben reyes", ordenes: ["1236314"], fecha: "2026-11-28", total: 195 });
+            p.textContent = llenarPlantillaOutlook(document.getElementById("mp-texto").value, { nombre: "ruben reyes", ordenes: ["1236314"], fecha: "2026-11-28", total: 195, ejemplo: true });
         };
         window.insertarVariableMia = (v) => {
             const ta = document.getElementById("mp-texto"); const ins = `{{${v}}}`; const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? ta.value.length;
@@ -3089,25 +3114,42 @@
         const saludoHora = () => { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; };
         const fechaLarga = (iso) => { const [y, m, dd] = String(iso).split("-").map(Number); if (!y || !m || !dd) return ""; return new Date(y, m - 1, dd).toLocaleDateString("es-GT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace(",", ""); };
         const listaY = (a) => a.length <= 1 ? (a[0] || "") : `${a.slice(0, -1).join(", ")} y ${a[a.length - 1]}`;
-        const llenarPlantillaOutlook = (texto, { nombre, ordenes, fecha, total }) => {
+        // Equipo del cliente a partir de los servicios: "refrigeradora Samsung" (o "equipo").
+        const equipoTexto = (d) => { const l = [...new Set((d?.servicios || []).map(x => [String(x.producto || "").trim().toLowerCase(), (String(x.marca || "").trim().length <= 3 ? String(x.marca || "").trim().toUpperCase() : nombrePropio(x.marca || "")), String(x.modelo || "").trim()].filter(Boolean).join(" ")).filter(Boolean))]; return l.length ? listaY(l) : "equipo"; };
+        const fechaEnvioTexto = (d) => { const f = enviadoEn(d) || d?.fechaFormateada; if (!f) return ""; const opc = { weekday: "long", day: "numeric", month: "long" }; if (f.getFullYear() !== new Date().getFullYear()) opc.year = "numeric"; return f.toLocaleDateString("es-GT", opc).replace(",", ""); };
+        // Los mismos datos de pago que llevó el correo: cuenta, link(s) o ambos.
+        function datosPagoTexto(d) {
+            const b = cuentaBancaria(); const cfg = window.configSistema || {}; const metodo = d?.pago_metodo || "AMBOS";
+            const cuenta = ["Depósito o transferencia:", `Banco: ${b.banco}`, `Tipo de cuenta: ${b.tipo}`, `Número de cuenta: ${b.numero}`, `A nombre de: ${b.titular}`].join("\n");
+            const links = (d ? linksDe(d) : []).filter(x => safeUrl(x.link));
+            const bloqueLinks = links.length > 1 ? ["Pago en línea (un pago por cada link):", ...links.map(x => `${x.concepto ? x.concepto + " - " : ""}Q ${fmtQ(x.monto)}: ${x.link}`)].join("\n") : links.length ? `Pago en línea con tarjeta:\n${links[0].link}` : "";
+            if (metodo === "TRANSFERENCIA") return cuenta;
+            if (cfg.neonet_habilitado === false) return metodo === "AMBOS" ? cuenta : (cfg.neonet_mensaje_alterno || "El link de pago no está disponible por el momento.");
+            if (!bloqueLinks) return metodo === "AMBOS" ? cuenta : "En breve le compartiremos el link de pago.";
+            return metodo === "AMBOS" ? `Opción 1. ${bloqueLinks}\n\nOpción 2. ${cuenta}` : bloqueLinks;
+        }
+        const EJEMPLO_PAGO = "Opción 1. Pago en línea con tarjeta:\nhttps://link-de-pago.ejemplo\n\nOpción 2. Depósito o transferencia:\nBanco: Banco Industrial\nTipo de cuenta: Monetaria\nNúmero de cuenta: 099-000577-9\nA nombre de: DISTELSA SERVICIO TECNICO";
+        const llenarPlantillaOutlook = (texto, { nombre, ordenes, fecha, total, d = null, limite = "", ejemplo = false }) => {
             const varias = ordenes.length > 1;
-            const v = { saludo: saludoHora(), cliente: nombre ? nombrePropio(nombre) : "", orden: listaY(ordenes), orden_texto: ordenes.length ? `${varias ? "sus órdenes de servicio No." : "su orden de servicio No."} ${listaY(ordenes)}` : "", fecha: fecha ? fechaLarga(fecha) : "", total: `Q ${fmtQ(total)}`, agente: window.userName || "" };
+            const v = { equipo: ejemplo ? "refrigeradora Samsung" : equipoTexto(d), fecha_envio: ejemplo ? "jueves 10 de diciembre" : fechaEnvioTexto(d), datos_pago: ejemplo ? EJEMPLO_PAGO : datosPagoTexto(d), fecha_limite: limite ? fechaLarga(limite) : ejemplo ? "lunes 14 de diciembre de 2026" : "", saludo: saludoHora(), cliente: nombre ? nombrePropio(nombre) : "", orden: listaY(ordenes), orden_texto: ordenes.length ? `${varias ? "sus órdenes de servicio No." : "su orden de servicio No."} ${listaY(ordenes)}` : "", fecha: fecha ? fechaLarga(fecha) : "", total: `Q ${fmtQ(total)}`, agente: window.userName || "" };
             return String(texto || "").replace(/\{\{(\w+)\}\}/g, (m, k) => (k in v ? v[k] : m))
                 .replace(/,\s*:/g, ":").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
         };
         const copiarParaOutlook = async (texto) => {
-            const html = `<div style="font-family:Calibri,Arial,sans-serif; font-size:11pt;">${texto.split(/\n{2,}/).map(p => `<p style="margin:0 0 12px 0;">${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}</div>`;
+            const html = `<div style="font-family:Calibri,Arial,sans-serif; font-size:11pt;">${texto.split(/\n{2,}/).map(p => `<p style="margin:0 0 12px 0;">${esc(p).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`).replace(/\n/g, "<br>")}</p>`).join("")}</div>`;
             try { if (window.ClipboardItem && navigator.clipboard?.write) { await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([texto], { type: "text/plain" }) })]); return true; } } catch (e) { /* sigue con texto simple */ }
             try { await navigator.clipboard.writeText(texto); return true; } catch (e) { /* último recurso */ }
             const ta = document.createElement("textarea"); ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; } ta.remove(); return ok;
         };
-        window.respuestaOutlook = (id, puedeGuardar) => {
+        const fechaLimiteSugerida = () => { const f = new Date(); let n = 0; while (n < 2) { f.setDate(f.getDate() + 1); if (f.getDay() !== 0) n++; } return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`; };
+        window.respuestaOutlook = (id, puedeGuardar, elegir) => {
             const d = window.allDashboardData.find(x => x.id === id); if (!d) return;
             const ordenGuardada = d.orden_servicio || ""; const fechaGuardada = d.prioridad?.fecha_ofrecida === "SI" ? (d.prioridad.fecha_establecida || "") : "";
             const ov = document.createElement("div"); ov.className = "modal-overlay modal-motivo"; ov.style.zIndex = "4000";
             ov.innerHTML = `<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rc-titulo" style="max-width:640px;"><div class="modal-head"><h3 id="rc-titulo">Respuesta para Outlook</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body">
                 <div class="input-group"><label for="rc-plantilla">Plantilla</label><select id="rc-plantilla">${misPlantillas().length ? `<optgroup label="Mis plantillas">${misPlantillas().map((x, i) => `<option value="m:${i}">${esc(x.nombre)}</option>`).join("")}</optgroup>` : ""}<optgroup label="Del equipo">${plantillasOutlook().map((x, i) => `<option value="e:${i}">${esc(x.nombre)}</option>`).join("")}</optgroup></select></div>
                 <div class="form-grid" style="grid-template-columns:1fr 1fr; gap:12px;"><div class="input-group"><label for="rc-orden">Orden(es) de servicio <span class="req" id="rc-orden-req">*</span></label><input type="text" id="rc-orden" value="${esc(ordenGuardada)}" placeholder="Si son varias, sepáralas con coma" autocomplete="off"></div><div class="input-group"><label for="rc-fecha">Fecha programada <span class="req" id="rc-fecha-req">*</span></label><input type="date" id="rc-fecha" value="${esc(fechaGuardada)}"></div></div>
+                <div class="input-group" id="rc-limite-grupo" hidden><label for="rc-limite">Fecha límite para que responda <span class="req">*</span></label><input type="date" id="rc-limite" value="${fechaLimiteSugerida()}" style="max-width:220px;"></div>
                 ${puedeGuardar ? `<label class="checkbox-wrapper" id="rc-guardar-wrap" style="display:none; margin:-4px 0 12px;"><input type="checkbox" id="rc-guardar" checked> Guardar la orden y la fecha en esta solicitud</label>` : ""}
                 <div class="input-group"><label for="rc-texto">Respuesta <small class="muted">(puedes editarla antes de copiar)</small></label><textarea id="rc-texto" rows="13" style="font-family:inherit; line-height:1.5;"></textarea></div>
                 <button type="button" class="btn btn-ghost btn-sm" id="rc-restablecer" style="display:none;"><i class="fas fa-rotate-left"></i> Volver al texto sugerido</button>
@@ -3116,16 +3158,21 @@
             const $ = (q) => ov.querySelector(q); let editado = false;
             const plantilla = () => { const [t, i] = String($("#rc-plantilla").value).split(":"); return (t === "m" ? misPlantillas() : plantillasOutlook())[Number(i)] || plantillasOutlook()[0]; };
             try { const ult = localStorage.getItem("cobros_ult_plantilla_" + (window.userId || "")); if (ult && [...$("#rc-plantilla").options].some(o => o.value === ult)) $("#rc-plantilla").value = ult; } catch (e) { /* sin almacenamiento */ }
+            if (elegir) { const i = plantillasOutlook().findIndex(x => x.nombre === elegir); if (i >= 0) $("#rc-plantilla").value = `e:${i}`; }
             const pideOrden = () => usaVar(plantilla().texto, "orden") || usaVar(plantilla().texto, "orden_texto");
             const pideFecha = () => usaVar(plantilla().texto, "fecha");
-            const datosRC = () => ({ nombre: d.cliente?.contacto || "", ordenes: normalizarOrdenes($("#rc-orden").value), fecha: $("#rc-fecha").value, total: d.total });
+            const pideLimite = () => usaVar(plantilla().texto, "fecha_limite");
+            const datosRC = () => ({ nombre: d.cliente?.contacto || "", ordenes: normalizarOrdenes($("#rc-orden").value), fecha: $("#rc-fecha").value, total: d.total, d, limite: $("#rc-limite").value });
             const pintar = () => {
                 $("#rc-orden-req").style.display = pideOrden() ? "" : "none"; $("#rc-fecha-req").style.display = pideFecha() ? "" : "none";
+                // Orden y fecha programada solo cuando la plantilla las usa (en "pago pendiente" todavía no hay orden).
+                const filaOrden = $("#rc-orden").closest(".form-grid"); if (filaOrden) filaOrden.hidden = !pideOrden() && !pideFecha();
+                $("#rc-limite-grupo").hidden = !pideLimite();
                 if (!editado) $("#rc-texto").value = llenarPlantillaOutlook(plantilla().texto, datosRC());
                 const cambia = textoOrdenes($("#rc-orden").value) !== ordenGuardada || $("#rc-fecha").value !== fechaGuardada;
                 const w = $("#rc-guardar-wrap"); if (w) w.style.display = cambia && textoOrdenes($("#rc-orden").value) ? "" : "none";
             };
-            $("#rc-orden").addEventListener("input", pintar); $("#rc-fecha").addEventListener("input", pintar);
+            $("#rc-orden").addEventListener("input", pintar); $("#rc-fecha").addEventListener("input", pintar); $("#rc-limite").addEventListener("input", pintar);
             $("#rc-plantilla").addEventListener("change", () => { editado = false; $("#rc-restablecer").style.display = "none"; pintar(); try { localStorage.setItem("cobros_ult_plantilla_" + (window.userId || ""), $("#rc-plantilla").value); } catch (e) { /* sin almacenamiento */ } });
             $("#rc-texto").addEventListener("input", () => { editado = true; $("#rc-restablecer").style.display = ""; });
             $("#rc-restablecer").addEventListener("click", () => { editado = false; $("#rc-restablecer").style.display = "none"; pintar(); });
@@ -3139,6 +3186,7 @@
                 const ords = textoOrdenes($("#rc-orden").value);
                 if (!ords && pideOrden()) { $("#rc-orden").focus(); return mostrarToast("Escribe la orden de servicio.", "warning"); }
                 if (!$("#rc-fecha").value && pideFecha()) { $("#rc-fecha").focus(); return mostrarToast("Indica la fecha programada.", "warning"); }
+                if (!$("#rc-limite").value && pideLimite()) { $("#rc-limite").focus(); return mostrarToast("Indica la fecha límite.", "warning"); }
                 const texto = $("#rc-texto").value.trim();
                 if (!(await copiarParaOutlook(texto))) return mostrarToast("No se pudo copiar. Selecciona el texto y cópialo con Ctrl+C.", "error");
                 const fecha = $("#rc-fecha").value; const guardar = puedeGuardar && $("#rc-guardar")?.checked && $("#rc-guardar-wrap")?.style.display !== "none";
@@ -3420,7 +3468,7 @@
                 : `<div class="asignacion"><div class="input-group"><label for="v-nuevo-estatus">Estatus</label><select id="v-nuevo-estatus">${opcionesEstatus}</select></div><div class="input-group"><label${esLiderOAdmin() ? ' for="v-nuevo-agente"' : ""}>La tiene</label>${selectorAgenteHTML}<small class="muted ingreso">Envió: ${esc(creadorDe(d))}</small></div><button class="btn btn-primary" onclick="guardarEstatus(${js(id)})"><i class="fas fa-check"></i> Aplicar cambios</button></div>`;
 
             const bloqueEnvio = constanciaEnvio(d, esLectura);
-            const bloqueLlamada = (modoRev || !esLectura) && ["ESPERA", "ERROR"].includes(motorDe(d.estatus)) && d.estatus !== "COMPROBANTE RECIBIDO" ? `<div class="bloque bloque-llamada"><button class="btn btn-outline btn-sm" onclick="registrarLlamada(${js(id)})"><i class="fas fa-phone"></i> Registrar llamada de seguimiento</button>${resumenLlamadas(d) ? `<p class="ayuda" style="margin-top:6px;">${esc(resumenLlamadas(d))}</p>` : ""}</div>` : "";
+            const bloqueLlamada = (modoRev || !esLectura) && ["ESPERA", "ERROR"].includes(motorDe(d.estatus)) && d.estatus !== "COMPROBANTE RECIBIDO" ? `<div class="bloque bloque-llamada"><button class="btn btn-outline btn-sm" onclick="registrarLlamada(${js(id)})"><i class="fas fa-phone"></i> Registrar llamada de seguimiento</button>${fueEnviada(d) && motorDe(d.estatus) === "ESPERA" ? `<button class="btn btn-ghost btn-sm" style="margin-top:6px;" onclick="respuestaOutlook(${js(id)}, ${esLectura ? "false" : "true"}, ${js(intentosSinRespuesta(d) >= ((window.configSistema?.intentos_llamada || 3) - 1) ? "Pago pendiente: último aviso" : "Pago pendiente: recordatorio")})"><i class="fas fa-envelope-open-text"></i> Correo de pago pendiente</button>` : ""}${resumenLlamadas(d) ? `<p class="ayuda" style="margin-top:6px;">${esc(resumenLlamadas(d))}</p>` : ""}</div>` : "";
             const c = d.cliente || {};
             const tel = String(c.tel || "").replace(/[^\d+]/g, "");
             const temp = d.prioridad?.temperamento || "Normal"; const tempIco = { Normal: "🟢", Acelerado: "🟡", Molesto: "🔴", Escalado: "⚫" }[temp] || "";
@@ -4347,6 +4395,7 @@
                     if (l) l.innerHTML = (motivos[tipo] || []).map(m => `<div class="fila"><span>${esc(m)}</span>${btnQuitar(`eliminarMotivo('${tipo}', ${js(m)})`, "Quitar motivo")}</div>`).join("") || vacia("Sin motivos: el agente escribirá el suyo.");
                 });
                 window.configCatalogos.plantillas_outlook = Array.isArray(data.plantillas_outlook) ? data.plantillas_outlook : [];
+                window.configCatalogos.plantillas_outlook_quitadas = Array.isArray(data.plantillas_outlook_quitadas) ? data.plantillas_outlook_quitadas : [];
                 pintarPlantillasOutlook();
                 const lR = document.getElementById("lista-respuestas-rapidas");
                 if (lR) lR.innerHTML = respuestas.map((r, i) => `<div class="fila"><div class="info" style="align-items:flex-start;"><i class="fas fa-bolt" style="color:var(--ambar); margin-top:3px;"></i><span style="min-width:0;"><b>${esc(r.titulo)}</b><small style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:560px;">${esc(r.texto)}</small></span></div><div class="acciones"><button class="btn-action-sm" title="Editar" aria-label="Editar respuesta" onclick="cargarRespuestaRapida(${i})"><i class="fas fa-pen"></i></button>${btnQuitar(`eliminarRespuestaRapida(${i})`, "Quitar respuesta")}</div></div>`).join("") || vacia("Aún no hay respuestas rápidas.");
