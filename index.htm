@@ -565,6 +565,23 @@
         .sug-correo { font-size: 13px; margin-top: 6px; color: var(--ambar, #B45309); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .sug-correo button { font-size: 13px; padding: 2px 10px; }
         .sug-correo[hidden], .problemas-titulo .badge[hidden] { display: none; }
+        /* Historial del cliente en el formulario */
+        .hist-cliente { margin: 2px 0 16px; border: 1px solid var(--linea); border-left: 4px solid var(--azul); border-radius: var(--radio); background: var(--superficie-2); padding: 12px 14px; font-size: 14px; }
+        .hist-cliente.abierta { border-left-color: var(--ambar); background: var(--ambar-suave); }
+        .hist-cliente[hidden] { display: none; }
+        .hc-titulo { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .hc-titulo i { color: var(--azul); } .hist-cliente.abierta .hc-titulo i { color: var(--ambar); }
+        .hc-titulo small { color: var(--texto-3); font-size: 12px; }
+        .hc-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+        .hc-lista li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--linea); }
+        .hc-lista li:first-child { border-top: 0; padding-top: 0; }
+        .hc-lista .hc-datos { flex: 1 1 260px; color: var(--texto-2); line-height: 1.45; }
+        .hc-lista .hc-datos b { color: var(--texto); }
+        .hc-pie { margin-top: 8px; font-size: 12px; color: var(--texto-3); }
+        .hc-consejo { margin: 8px 0 0; font-size: 13px; color: var(--texto-2); }
+        /* Aviso de historial parcial en Seguimientos */
+        .nota-historial { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; font-size: 13px; color: var(--texto-2); border-top: 1px solid var(--linea); background: var(--superficie-2); }
+        .nota-historial[hidden] { display: none; }
         .rev-aviso { display: flex; gap: 12px; align-items: flex-start; background: var(--superficie); border: 1px solid var(--linea); border-left: 4px solid var(--azul); border-radius: var(--radio); padding: 14px 16px; margin-bottom: 16px; font-size: 14px; color: var(--texto-2); }
         .rev-aviso i { color: var(--azul); margin-top: 3px; }
         .rev-aviso b { color: var(--ink); }
@@ -952,6 +969,7 @@
                                 <div class="input-group"><label for="cli-correo" id="lbl-cli-correo">Correo</label><input type="email" id="cli-correo" class="campo-cliente" autocomplete="off" placeholder="cliente@correo.com"></div>
                                 <div class="input-group solo-completo" style="grid-column: span 2;"><label for="cli-dir" id="lbl-cli-dir">Dirección</label><input type="text" id="cli-dir" class="campo-cliente" autocomplete="off"></div>
                             </div>
+                            <div id="hist-cliente" class="hist-cliente" hidden aria-live="polite"></div>
                             <div class="input-group solo-completo"><label for="cli-obs-tec">Observaciones para el técnico</label><input type="text" id="cli-obs-tec" class="campo-cliente"></div>
                         </div>
 
@@ -1095,6 +1113,7 @@
                             <tbody id="lista-seguimientos"></tbody>
                         </table>
                     </div>
+                    <div class="nota-historial" id="seg-nota-historial" hidden></div>
                     <div class="paginacion" id="paginacion-seguimientos">
                         <span class="muted num" id="pag-info">0 a 0 de 0</span>
                         <div style="display:flex; gap:8px;">
@@ -1409,6 +1428,12 @@
                                     <div class="input-group"><label for="conf-llamada-horas">Primera llamada a las (horas sin comprobante)</label><input type="number" id="conf-llamada-horas" min="1" max="72" class="num" placeholder="4"></div>
                                     <div class="input-group"><label for="conf-llamada-intentos">Intentos de llamada antes de cancelar</label><input type="number" id="conf-llamada-intentos" min="1" max="10" class="num" placeholder="3"></div>
                                 </div>
+                                <div class="switch"><div><b>Avisar a quien envió cómo terminó su cobro</b><small>Si el seguimiento lo lleva otra persona, quien envió el cobro recibe un aviso cuando se completa, se cancela, se anula, se cierra sin cobro o rebota el correo.</small></div><label class="toggle"><input type="checkbox" id="conf-avisar-envio"><span></span></label></div>
+                            </div>
+                            <div class="card">
+                                <h3 class="card-titulo">Velocidad de la app</h3>
+                                <div class="input-group" style="max-width:420px;"><label for="conf-carga-dias">Al abrir la app, cargar</label><select id="conf-carga-dias"><option value="30">Abiertas + últimos 30 días</option><option value="60">Abiertas + últimos 60 días</option><option value="90">Abiertas + últimos 90 días (recomendado)</option><option value="180">Abiertas + últimos 6 meses</option><option value="365">Abiertas + último año</option><option value="0">Todo el historial (como antes)</option></select></div>
+                                <p class="ayuda" style="margin-top:8px;">Las solicitudes abiertas siempre se cargan, sin importar su fecha. Las más antiguas se traen solas cuando alguien elige «Todo» o fechas anteriores en el Dashboard, o pide el historial en Seguimientos. Así la app abre más rápido y gasta menos lecturas de Firebase. El cambio se aplica la próxima vez que cada persona abra la app.</p>
                             </div>
                             <div class="card">
                                 <h3 class="card-titulo">Datos obligatorios al enviar un cobro</h3>
@@ -1673,7 +1698,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, query, where, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, addDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, query, where, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, addDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js";
 
@@ -1755,7 +1780,7 @@
         const RESUMEN_DEFECTO = { activo: false, hora: "17:00", dias: ["1", "2", "3", "4", "5", "6"], canal: "APP", destinatarios: [], campana: "TODAS", secciones: { dia: true, pendiente: true, problemas: true, fechas: true, agentes: true, calidad: true } };
         const SECCIONES_RESUMEN = [["dia", "Lo de hoy", "Enviados, cobrados, sin cobro y anulados"], ["pendiente", "Dinero pendiente", "Por antigüedad: menos de 24 h, 1 a 3 días, más de 3 días"], ["problemas", "Correos con problema", "No se pudieron enviar o rebotaron"], ["fechas", "Fechas ofrecidas que ya pasaron", "Clientes con fecha prometida y sin cobrar"], ["agentes", "Detalle por agente", "Enviados y cobrados hoy, y pendientes viejos de cada uno"], ["calidad", "Correcciones y reenvíos del día", "Datos corregidos, reenvíos y rebotes"]];
         const CONFIG_DEFECTO = {
-            sla_horas: 24, seguimiento_monitor: true, primera_llamada_horas: 4, intentos_llamada: 3, neonet_habilitado: true, neonet_mensaje_alterno: "", wa_habilitado: true, correo_habilitado: true, precio_diagnostico: 175,
+            sla_horas: 24, seguimiento_monitor: true, avisar_quien_envio: true, carga_dias: 90, primera_llamada_horas: 4, intentos_llamada: 3, neonet_habilitado: true, neonet_mensaje_alterno: "", wa_habilitado: true, correo_habilitado: true, precio_diagnostico: 175,
             aviso_global: { activo: false, tipo: "info", texto: "" }, sesion_minutos: 0, make_limite: 1000,
             modo_respuestas: "MANUAL", revision_turnos: {},
             campos_obligatorios: { correo: false, nit: false, direccion: false, equipo: false, orden: false, fac_nit: true, fac_nombre: true, link: true },
@@ -1957,6 +1982,24 @@
         window.crearNotificacionSistema = async (ticket, campaña, agente, subtipo, mensaje) => {
             try { await addDoc(collection(db, "Notificaciones"), { tipo: "SISTEMA", subtipo, remitente: "SISTEMA CRM", destinatario: agente || "", campaña: campaña || "", ticket, mensaje, fecha: new Date().toISOString(), leido: false }); } catch (e) { console.warn("Notificación no creada", e); }
         };
+        // Quien envió el cobro también se entera de cómo terminó, aunque el seguimiento lo lleve otra persona.
+        // yaAvisado: a quien ya se le mandó el aviso general en esa acción (para no duplicar).
+        const avisarAQuienEnvio = (d, tipo, detalle = "", yaAvisado = "") => {
+            if (!d || window.configSistema?.avisar_quien_envio === false) return;
+            const quien = creadorDe(d);
+            if (!quien || ["Sin registro", "SISTEMA"].includes(quien) || quien === window.userName || quien === yaAvisado) return;
+            const cli = d.cliente?.contacto || "el cliente"; const que = fueEnviada(d) ? "que enviaste" : "que capturaste"; const yo = window.userName;
+            const textos = {
+                COMPLETADO: `✅ ${cli} pagó: se completó el cobro ${que}${detalle ? ` (orden ${detalle})` : ""}. Lo cerró ${yo}.`,
+                CERRADO: `☑️ El cobro ${que} a ${cli} se cerró sin cobro${detalle ? `: ${detalle}` : ""}. Lo cerró ${yo}.`,
+                CANCELADO: `✖️ ${cli} decidió no pagar el cobro ${que}${detalle ? `. Motivo: ${detalle}` : ""}. Lo registró ${yo}.`,
+                ANULADO: `🚫 Se anuló el cobro ${que} a ${cli}${detalle ? `. Motivo: ${detalle}` : ""}. Lo anuló ${yo}.`,
+                REBOTE: `⚠️ Rebotó el correo ${que} a ${cli}${detalle ? ` (${detalle})` : ""}. Lo registró ${yo}. Revisa si el correo se capturó bien.`
+            };
+            if (!textos[tipo]) return;
+            window.crearNotificacionSistema(d.ticket || d.id, d.campaña, quien, tipo === "REBOTE" ? "REBOTE" : "RESULTADO", textos[tipo]);
+        };
+        window.avisarAQuienEnvio = avisarAQuienEnvio;
         window.marcarLeidoYAbrir = async (notifId, ticketId) => {
             document.getElementById("notif-panel").classList.remove("show");
             try { await updateDoc(doc(db, "Notificaciones", notifId), { leido: true }); } catch (e) { console.warn(e); }
@@ -2233,6 +2276,7 @@
         const fmtQ = (v) => (Number(v) || 0).toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         window.limpiarGestorCobro = () => {
             document.querySelectorAll(".sug-correo").forEach(h => { h.hidden = true; }); delete document.getElementById("cli-correo").dataset.aceptado;
+            { const hc = document.getElementById("hist-cliente"); if (hc) { hc.hidden = true; hc.innerHTML = ""; } window.duplicadoAceptado = null; }
             serviciosTemporales = []; window.currentTicketEditing = null; window.servicioEditando = null; renderServicios();
             const bAg = document.getElementById("btn-agregar-serv"); if (bAg) { bAg.innerHTML = '<i class="fas fa-plus"></i> Agregar servicio'; document.getElementById("btn-cancelar-serv").style.display = "none"; }
             document.querySelectorAll('#sec-2 input:not([type="checkbox"]):not([type="radio"]), #sec-2 textarea').forEach(i => { i.value = ""; i.disabled = false; });
@@ -2265,6 +2309,7 @@
             try {
                 await updateDoc(doc(db, "Cobros", d.id), { estatus: "CANCELADO", alerta_sla_creada: true, motivo_cancelacion: motivo, cancelado_en: ahora, cancelado_por: window.userName, historial_respuestas: hist, ultima_actividad: ahora, actualizado_por: window.userName, fecha_actualizacion: ahora });
                 mostrarToast("Marcada como cancelada por el cliente.", "success"); if (window.currentTicketEditing === d.ticket) limpiarGestorCobro();
+                avisarAQuienEnvio(d, "CANCELADO", motivo);
             } catch (e) { console.error(e); mostrarToast("No se pudo cancelar. Intenta de nuevo.", "error"); }
         }
         window.anularDesdeBuzon = async (id, accion = "Anular") => {
@@ -2277,6 +2322,7 @@
                 const hist = [...(d.historial_respuestas || []), { tipo: "agente", fecha: new Date().toISOString(), agente: window.userName, mensaje: `🚫 SOLICITUD ANULADA DESDE BUZÓN.\nMotivo: ${motivo.trim()}`, enviado_por_correo: false }];
                 await updateDoc(doc(db, "Cobros", id), { estatus: "ANULADO", historial_respuestas: hist, motivo_anulacion: motivo.trim(), ultima_actividad: new Date() });
                 mostrarToast("Anulada.", "success"); if (window.currentTicketEditing === d.ticket) limpiarGestorCobro();
+                avisarAQuienEnvio(d, "ANULADO", motivo.trim());
             } catch (e) { mostrarToast("No se pudo anular. Intenta de nuevo.", "error"); }
         };
 
@@ -2438,6 +2484,7 @@
             try {
                 await updateDoc(doc(db, "Cobros", id), act);
                 if (d.agente && d.agente !== window.userName) window.crearNotificacionSistema(d.ticket, d.campaña, d.agente, "NUEVA_RESPUESTA", `${window.userName} llamó al cliente de ${etiquetaSol(d)}: ${motivoCancelar ? "cancelada (" + motivoCancelar + ")" : RESULTADOS_LLAMADA[r.res].toLowerCase()}${r.res === "PAGARA" ? " el " + fechaCorta(r.fecha) : ""}.`);
+                if (motivoCancelar) avisarAQuienEnvio(d, "CANCELADO", motivoCancelar, d.agente !== window.userName ? d.agente : "");
                 mostrarToast(motivoCancelar ? "Llamada registrada y solicitud cancelada." : "Llamada registrada.", "success");
             } catch (e) { console.error(e); mostrarToast("No se pudo registrar la llamada. Intenta de nuevo.", "error"); }
         };
@@ -2493,6 +2540,65 @@
             return true;
         };
         window.conectarSugerenciaCorreo(document.getElementById("cli-correo"));
+
+        // ---- Historial del cliente: al escribir teléfono, NIT o correo se muestran sus solicitudes abiertas y cobros anteriores ----
+        const normTel = (v) => String(v || "").replace(/\D/g, "");
+        const normNit = (v) => String(v || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+        const correosCliente = (d) => String(d.cliente?.correo || "").toLowerCase().split(/[\s,;]+/).filter(Boolean);
+        function coincidenciasCliente() {
+            const val = (id) => document.getElementById(id)?.value || "";
+            const t = normTel(val("cli-tel")).slice(-8), n = normNit(val("cli-nit")), c = val("cli-correo").trim().toLowerCase();
+            const usaT = t.length === 8, usaN = n.length >= 4 && n !== "CF", usaC = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
+            if (!usaT && !usaN && !usaC) return [];
+            const propia = window.currentTicketEditing;
+            return (window.allDashboardData || []).filter(d => d.estatus !== "ANULADO" && d.id !== propia && d.ticket !== propia).map(d => {
+                const por = [];
+                if (usaT && normTel(d.cliente?.tel).includes(t)) por.push("teléfono");
+                if (usaN && normNit(d.cliente?.nit) === n) por.push("NIT");
+                if (usaC && correosCliente(d).includes(c)) por.push("correo");
+                return por.length ? { d, por } : null;
+            }).filter(Boolean).sort((a, b) => b.d.fechaFormateada - a.d.fechaFormateada);
+        }
+        const esAbiertaCliente = (d) => abierta(d) || d.estatus === "PAUSADO";
+        window.revisarHistorialCliente = () => {
+            const box = document.getElementById("hist-cliente"); if (!box) return [];
+            const m = coincidenciasCliente();
+            if (!m.length) { box.hidden = true; box.innerHTML = ""; box.classList.remove("abierta"); return m; }
+            const ab = m.filter(x => esAbiertaCliente(x.d)), ant = m.filter(x => !esAbiertaCliente(x.d));
+            const por = [...new Set(m.flatMap(x => x.por))];
+            const fila = ({ d }) => {
+                const env = creadorDe(d), tiene = d.agente || "Sin asignar";
+                const extra = d.estatus === "CANCELADO" && d.motivo_cancelacion ? ` · Motivo: ${esc(d.motivo_cancelacion)}` : "";
+                return `<li>${badgeEstatus(d.estatus)}<span class="hc-datos"><b>Q ${fmtQ(d.total || 0)}</b> · ${ordenDe(d) ? `Orden ${esc(ordenDe(d))}` : "Sin orden"} · ${esc(hace(d.fechaFormateada))}<br>Envió ${esc(env)}${tiene !== env ? ` · La tiene ${esc(tiene)}` : ""}${extra}</span><button type="button" class="btn btn-outline btn-sm" onclick="abrirVisor(${js(d.id)})"><i class="fas fa-eye"></i> Ver</button></li>`;
+            };
+            const resumenAnt = () => { const c = {}; ant.forEach(({ d }) => { const k = motorDe(d.estatus) === "EXITO" ? "pagado" : d.estatus === "CANCELADO" ? "cancelado" : "cerrado sin cobro"; c[k] = (c[k] || 0) + 1; }); return Object.entries(c).map(([k, v]) => `${v} ${k === "pagado" ? (v === 1 ? "pagado" : "pagados") : k === "cancelado" ? (v === 1 ? "cancelado" : "cancelados") : k}`).join(", "); };
+            const titulo = ab.length ? (ab.length === 1 ? "Este cliente ya tiene una solicitud abierta" : `Este cliente ya tiene ${ab.length} solicitudes abiertas`) : `Este cliente tiene ${ant.length === 1 ? "un cobro anterior" : ant.length + " cobros anteriores"}`;
+            const lista = [...ab.slice(0, 3), ...ant.slice(0, ab.length ? 2 : 3)];
+            const quedan = m.length - lista.length;
+            const parcial = window.cargaParcial && window.cargaDesde;
+            box.classList.toggle("abierta", ab.length > 0);
+            box.innerHTML = `<div class="hc-titulo"><i class="fas ${ab.length ? "fa-triangle-exclamation" : "fa-clock-rotate-left"}"></i><b>${titulo}</b><small>Coincide por ${por.join(", ")}${ab.length && ant.length ? ` · Antes: ${resumenAnt()}` : ""}</small></div>
+                <ul class="hc-lista">${lista.map(fila).join("")}</ul>
+                ${quedan > 0 ? `<div class="hc-pie">y ${quedan} más.</div>` : ""}
+                ${ab.length ? `<p class="hc-consejo">Si es el mismo equipo, revisa esa solicitud antes de enviar otra.</p>` : ""}
+                ${parcial ? `<div class="hc-pie">Se revisaron todas las abiertas y las de los últimos ${window.cargaDias} días.</div>` : ""}`;
+            box.hidden = false; return m;
+        };
+        // Al enviar: si el cliente ya tiene una solicitud abierta, avisa una vez. Si lo vuelven a enviar, se respeta.
+        window.avisarClienteDuplicado = () => {
+            const ab = window.revisarHistorialCliente().filter(x => esAbiertaCliente(x.d)); if (!ab.length) return false;
+            const clave = ab.map(x => x.d.id).sort().join(",");
+            if (window.duplicadoAceptado === clave) return false;
+            window.duplicadoAceptado = clave;
+            document.getElementById("hist-cliente")?.scrollIntoView({ block: "center", behavior: "smooth" });
+            mostrarToast("Este cliente ya tiene una solicitud abierta. Revísala; si es otro cobro, vuelve a enviar.", "warning");
+            return true;
+        };
+        ["cli-tel", "cli-nit", "cli-correo"].forEach(id => {
+            const inp = document.getElementById(id); if (!inp) return; let t;
+            inp.addEventListener("input", () => { clearTimeout(t); t = setTimeout(window.revisarHistorialCliente, 450); });
+            inp.addEventListener("blur", () => { clearTimeout(t); window.revisarHistorialCliente(); });
+        });
 
         // ---- Datos de la solicitud: corregir, y revisar antes de reenviar. Cada cambio queda en el historial ----
         const RE_CORREO = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
@@ -2904,6 +3010,7 @@
             }
             if (correoCliente && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoCliente)) { window.revisarSugerenciaCorreo(document.getElementById("cli-correo")); return mostrarToast("El correo del cliente no es válido.", "warning"); }
             if (esEnvio && correoCliente && window.avisarCorreoSospechoso(document.getElementById("cli-correo"))) return;
+            if (esEnvio && window.avisarClienteDuplicado()) return;
             if (metodo === "Correo" && !correoCliente) return mostrarToast("Escribe el correo del cliente.", "warning");
             if (metodo === "Correo" && !correoHabilitado()) return mostrarToast("El envío por correo está pausado por el administrador.", "warning");
 
@@ -2981,8 +3088,8 @@
                     if (waWindow) waWindow.location.href = link; else window.open(link, "_blank");
                     mostrarToast("Selecciona el grupo en WhatsApp.", "success");
                 } else if (metodo === "Pausa") { mostrarToast("Pausada.", "success"); }
-                else if (metodo === "Anular") { mostrarToast("Anulada.", "success"); }
-                else if (metodo === "Cancelar") { mostrarToast("Marcada como cancelada por el cliente.", "success"); }
+                else if (metodo === "Anular") { mostrarToast("Anulada.", "success"); avisarAQuienEnvio(existente, "ANULADO", motivoAnulacion.trim()); }
+                else if (metodo === "Cancelar") { mostrarToast("Marcada como cancelada por el cliente.", "success"); avisarAQuienEnvio(existente, "CANCELADO", motivoCancelacion); }
 
                 limpiarGestorCobro(); if (esEnvio) { const m = document.querySelector("main, .main, #main-content"); (m && m.scrollHeight > m.clientHeight ? m : window).scrollTo({ top: 0, behavior: "smooth" }); } // se queda en Nuevo cobro, listo para el siguiente
             } catch (e) {
@@ -3008,7 +3115,7 @@
             serviciosTemporales = [...(d.servicios || [])]; window.servicioEditando = null; renderServicios();
             if (d.tipo_cobro === "RAPIDO") document.getElementById("rp-monto").readOnly = /diagn/i.test(d.servicios?.[0]?.tipo || "");
             ponerDescuento(d.descuento);
-            showSec("sec-2"); mostrarToast("Gestión recuperada.", "info");
+            showSec("sec-2"); mostrarToast("Gestión recuperada.", "info"); window.revisarHistorialCliente();
         };
 
         window.tomarSeguimiento = async (id) => {
@@ -3049,7 +3156,8 @@
         };
 
         window.abrirVisor = (id) => {
-            const d = window.allDashboardData.find(x => x.id === id); if (!d) return;
+            const d = window.allDashboardData.find(x => x.id === id);
+            if (!d) { if (window.cargaParcial && id && window.vigilarSolicitud) { mostrarToast("Buscando la solicitud…", "info"); window.vigilarSolicitud(id, () => { if (window.allDashboardData.some(x => x.id === id)) window.abrirVisor(id); else mostrarToast("No se encontró la solicitud.", "warning"); }); } return; }
             // Conserva lo que el agente estaba escribiendo si el visor se refresca.
             const inputPrevio = document.getElementById(`chat-input-${id}`); const textoPrevio = inputPrevio ? inputPrevio.value : "";
             const chatPrevio = document.querySelector("#v-cuerpo .chat-area"); const scrollAlFinal = !chatPrevio || window.visorAbiertoId !== id || (chatPrevio.scrollHeight - chatPrevio.scrollTop - chatPrevio.clientHeight < 40);
@@ -3218,6 +3326,13 @@
                 await updateDoc(doc(db, "Cobros", id), act);
                 if (nE === "COMPROBANTE RECIBIDO" && d.estatus !== "COMPROBANTE RECIBIDO") window.crearNotificacionSistema(d.ticket, d.campaña, (act.agente || d.agente), "COMPROBANTE", `Comprobante recibido: ${etiquetaSol(d)}`);
                 else if (enRevision && nE !== d.estatus && d.agente && d.agente !== window.userName) window.crearNotificacionSistema(d.ticket, d.campaña, d.agente, "NUEVA_RESPUESTA", `${window.userName} cambió ${etiquetaSol(d)} a ${nE}.`);
+                const final = act.estatus || nE; const yaAv = enRevision && d.agente !== window.userName ? d.agente : "";
+                if (final !== d.estatus) {
+                    if (final === "ANULADO") avisarAQuienEnvio(d, "ANULADO", act.motivo_anulacion, yaAv);
+                    else if (final === "CANCELADO") avisarAQuienEnvio(d, "CANCELADO", act.motivo_cancelacion, yaAv);
+                    else if (motorDe(final) === "EXITO" && motorDe(d.estatus) !== "EXITO") avisarAQuienEnvio(d, "COMPLETADO", act.orden_servicio || ordenDe(d), yaAv);
+                    else if (motorDe(final) === "CERRADO" && motorDe(d.estatus) !== "CERRADO") avisarAQuienEnvio(d, "CERRADO", [final, act.motivo_cierre].filter(Boolean).join(" · "), yaAv);
+                }
                 mostrarToast("Cambios aplicados.", "success");
             } catch (e) { mostrarToast("No se pudieron aplicar los cambios. Intenta de nuevo.", "error"); }
         };
@@ -3371,6 +3486,8 @@
                 sla_horas: sla, precio_diagnostico: Math.round(precio * 100) / 100,
                 sesion_minutos: parseInt(document.getElementById("conf-sesion-min").value, 10) || 0,
                 seguimiento_monitor: document.getElementById("conf-seg-monitor").checked,
+                avisar_quien_envio: document.getElementById("conf-avisar-envio").checked,
+                carga_dias: Math.max(0, parseInt(document.getElementById("conf-carga-dias").value, 10) || 0),
                 primera_llamada_horas: Math.min(72, Math.max(1, parseInt(document.getElementById("conf-llamada-horas").value, 10) || 4)),
                 intentos_llamada: Math.min(10, Math.max(1, parseInt(document.getElementById("conf-llamada-intentos").value, 10) || 3)),
                 campos_obligatorios: { correo: document.getElementById("conf-req-correo").checked, nit: document.getElementById("conf-req-nit").checked, direccion: document.getElementById("conf-req-dir").checked, equipo: document.getElementById("conf-req-equipo").checked, orden: document.getElementById("conf-req-orden").checked, fac_nit: document.getElementById("conf-req-fac-nit").checked, fac_nombre: document.getElementById("conf-req-fac-nombre").checked, link: document.getElementById("conf-req-link").checked }
@@ -3735,6 +3852,8 @@
                 d.temp_sla = !["EXITO", "CERRADO", "INACTIVO", "ERROR"].includes(motor) && horasSinActividad > sla;
             });
             const tB = (document.getElementById("buscador-tickets")?.value || "").toLowerCase().trim();
+            { const fIh = document.getElementById("seg-filtro-inicio")?.value; if (fIh && window.cargaParcial && window.cargaDesde && new Date(fIh + "T00:00:00") < window.cargaDesde) window.asegurarHistorial?.(new Date(fIh + "T00:00:00")); }
+            pintarNotaHistorial();
             if (tB) data = data.filter(d => [d.ticket, d.orden_servicio, d.cliente?.nit, d.cliente?.contacto, d.cliente?.tel, d.cliente?.correo, d.agente, creadorDe(d)].some(v => String(v || "").toLowerCase().includes(tB)));
             const fI = document.getElementById("seg-filtro-inicio")?.value || ""; const fF = document.getElementById("seg-filtro-fin")?.value || ""; const fA = document.getElementById("seg-filtro-agente")?.value || "TODOS";
             const checks = document.querySelectorAll(".chk-est-item"); let eS = ["TODOS"];
@@ -3828,6 +3947,16 @@
             tb.innerHTML = dR.length === 0 ? `<tr><td colspan="${nCols}" class="vacio"><i class="fas fa-folder-open"></i>No hay solicitudes ${window.estadoSeg === "ABIERTAS" ? "abiertas " : window.estadoSeg === "CERRADAS" ? "cerradas " : ""}con estos filtros.${pista}</td></tr>` : filas.join("");
         }
 
+        // Seguimientos: avisa que las cerradas antiguas no están cargadas y ofrece traerlas.
+        function pintarNotaHistorial() {
+            const n = document.getElementById("seg-nota-historial"); if (!n) return;
+            const parcial = window.cargaParcial && window.cargaDesde;
+            const relevante = window.estadoSeg !== "ABIERTAS" || (document.getElementById("buscador-tickets")?.value || "").trim();
+            if (!parcial || !relevante) { n.hidden = true; return; }
+            n.innerHTML = `<i class="fas fa-clock-rotate-left" style="color:var(--texto-3);"></i><span>Se muestran todas las abiertas y las creadas desde el ${esc(window.cargaDesde.toLocaleDateString())}.</span><button class="btn btn-outline btn-sm" onclick="asegurarHistorial(null)"><i class="fas fa-download"></i> Traer todo el historial</button>`;
+            n.hidden = false;
+        }
+
         // Limpia el texto de un correo de cliente (quita cabeceras y citas).
         function limpiarCorreoCliente(original) {
             let txt = original || "";
@@ -3917,6 +4046,7 @@
             onSnapshot(doc(db, "Configuracion", "General"), s => {
                 const guardado = s.exists() ? s.data() : {};
                 window.configSistema = { ...CONFIG_DEFECTO, ...guardado };
+                setTimeout(() => window.listoParaCobros?.("general"), 0);
                 const cfg = window.configSistema; const b = cuentaBancaria(); const req = camposObligatorios();
                 const aviso = { ...CONFIG_DEFECTO.aviso_global, ...(cfg.aviso_global || {}) };
                 const textos = { ...CORREO_TEXTOS_DEFECTO, ...(cfg.correo_textos || {}) };
@@ -3924,7 +4054,7 @@
                 set("conf-aviso-activo", aviso.activo); set("conf-aviso-tipo", aviso.tipo || "info"); set("conf-aviso-texto", aviso.texto || "");
                 set("conf-correo-estado", cfg.correo_habilitado !== false); set("conf-wa-estado", cfg.wa_habilitado !== false); set("conf-modo-completo", cfg.modo_completo !== false); set("conf-modo-rapido", cfg.modo_rapido !== false); set("conf-make-limite", cfg.make_limite || 1000);
                 // Reglas
-                set("conf-sla", cfg.sla_horas || 24); set("conf-seg-monitor", cfg.seguimiento_monitor !== false); set("conf-llamada-horas", cfg.primera_llamada_horas || 4); set("conf-llamada-intentos", cfg.intentos_llamada || 3); set("conf-precio-diag", cfg.precio_diagnostico ?? 175); set("conf-sesion-min", String(cfg.sesion_minutos || 0));
+                set("conf-sla", cfg.sla_horas || 24); set("conf-seg-monitor", cfg.seguimiento_monitor !== false); set("conf-avisar-envio", cfg.avisar_quien_envio !== false); set("conf-carga-dias", String(cfg.carga_dias ?? 90)); set("conf-llamada-horas", cfg.primera_llamada_horas || 4); set("conf-llamada-intentos", cfg.intentos_llamada || 3); set("conf-precio-diag", cfg.precio_diagnostico ?? 175); set("conf-sesion-min", String(cfg.sesion_minutos || 0));
                 set("conf-req-correo", req.correo); set("conf-req-nit", req.nit); set("conf-req-dir", req.direccion); set("conf-req-equipo", req.equipo); set("conf-req-orden", req.orden); set("conf-req-fac-nit", req.fac_nit); set("conf-req-fac-nombre", req.fac_nombre); set("conf-req-link", req.link);
                 // Pagos
                 set("conf-neonet-estado", cfg.neonet_habilitado === false ? "false" : "true"); set("conf-neonet-msg", cfg.neonet_mensaje_alterno || "");
@@ -3972,6 +4102,7 @@
                 const catComp = data.categorias_comportamiento || Object.fromEntries(catsEst.map(c => [c, "ESPERA"]));
                 const motivos = { ...MOTIVOS_DEFECTO, ...(data.motivos || {}) };
                 const respuestas = Array.isArray(data.respuestas_rapidas) ? data.respuestas_rapidas : [];
+                setTimeout(() => window.listoParaCobros?.("catalogos"), 0);
                 window.configCatalogos = { tipos_servicio: tipos, estatus_tickets: estSis, estatus_colores: estCol, categorias_estatus: catsEst, estatus_categorias: estCats, categorias_comportamiento: catComp, motivos, respuestas_rapidas: respuestas };
 
                 const sC = document.getElementById("gc-tipo"); if (sC) { const vA = sC.value; sC.innerHTML = tipos.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join(""); if (tipos.includes(vA)) sC.value = vA; window.refrescarPrecioDiag?.(); }
@@ -4074,7 +4205,7 @@
                     const paraMi = d.destinatario === window.userName || (esLiderOAdmin() && (window.userCamp || []).includes(d.campaña));
                     if (paraMi && !d.leido) {
                         let i = '<i class="fas fa-info-circle"></i>', cls = "n-accent";
-                        if (d.tipo === "MENSAJE") { i = '<i class="fas fa-comment-dots"></i>'; cls = "n-msg"; } else if (d.subtipo === "ATRASO") { i = '<i class="fas fa-exclamation-triangle"></i>'; cls = "n-danger"; } else if (d.subtipo === "REBOTE") { i = '<i class="fas fa-envelope"></i>'; cls = "n-danger"; } else if (d.subtipo === "RESUMEN") { i = '<i class="fas fa-chart-simple"></i>'; cls = "n-accent"; } else if (d.subtipo === "COMPROBANTE") { i = '<i class="fas fa-file-invoice-dollar"></i>'; cls = "n-warning"; } else if (d.subtipo === "NUEVA_RESPUESTA") { i = '<i class="fas fa-user-check"></i>'; cls = "n-accent"; }
+                        if (d.tipo === "MENSAJE") { i = '<i class="fas fa-comment-dots"></i>'; cls = "n-msg"; } else if (d.subtipo === "ATRASO") { i = '<i class="fas fa-exclamation-triangle"></i>'; cls = "n-danger"; } else if (d.subtipo === "REBOTE") { i = '<i class="fas fa-envelope"></i>'; cls = "n-danger"; } else if (d.subtipo === "RESULTADO") { i = '<i class="fas fa-flag-checkered"></i>'; cls = "n-success"; } else if (d.subtipo === "RESUMEN") { i = '<i class="fas fa-chart-simple"></i>'; cls = "n-accent"; } else if (d.subtipo === "COMPROBANTE") { i = '<i class="fas fa-file-invoice-dollar"></i>'; cls = "n-warning"; } else if (d.subtipo === "NUEVA_RESPUESTA") { i = '<i class="fas fa-user-check"></i>'; cls = "n-accent"; }
                         window.notifSistema.push(`<div class="notif-item ${cls}" onclick="${d.subtipo === "RESUMEN" ? `abrirResumen(${js(d.id)})` : `marcarLeidoYAbrir(${js(d.id)}, ${js(d.ticket || "")})`}"><div class="notif-icon">${i}</div><div><div class="notif-titulo">${esc(d.subtipo === "RESUMEN" ? (d.titulo || "Resumen del día") : d.ticket ? etiquetaPorTicket(d.ticket) : (d.tipo === "MENSAJE" ? "Aviso de " + d.remitente : "Aviso general"))}</div><div class="notif-texto">${esc(d.mensaje)}</div></div></div>`);
                     }
                     let mostrar = false;
@@ -4094,11 +4225,11 @@
             }
 
             // ---- Cobros ----
-            const procesarCobros = (s) => {
+            const procesarCobros = (lista) => {
                 const docs = []; window.notifTickets = []; window.virtualAvisosTickets = [];
-                s.forEach(docSnap => {
+                lista.forEach(crudo => {
                     try {
-                        const d = { id: docSnap.id, ...docSnap.data() };
+                        const d = { ...crudo };
                         if (d.ultimo_mensaje_cliente && d.ultimo_mensaje_cliente !== "Sin mensaje reciente") d.ultimo_mensaje_cliente = limpiarCorreoCliente(d.ultimo_mensaje_cliente);
                         d.fechaFormateada = toDate(d.fecha) || new Date();
                         docs.push(d);
@@ -4106,7 +4237,7 @@
                             window.notifTickets.push(`<div class="notif-item n-success" onclick="document.getElementById('notif-panel').classList.remove('show'); showSec('sec-3'); abrirVisor(${js(d.id)});"><div class="notif-icon"><i class="fas fa-envelope-open-text"></i></div><div><div class="notif-titulo">${esc(d.cliente?.contacto || "Cliente")} respondió</div><div class="notif-texto">${esc(etiquetaSol(d))}</div></div></div>`);
                             window.virtualAvisosTickets.push({ fecha: (toDate(d.ultima_actividad) || new Date()).toISOString(), tipo: "SISTEMA", subtipo: "NUEVO_CORREO", mensaje: `Nueva respuesta cliente: ${d.cliente?.contacto || "N/A"}`, ticket: d.ticket, leido: false });
                         }
-                    } catch (err) { console.warn("Solicitud con datos inválidos:", docSnap.id, err); }
+                    } catch (err) { console.warn("Solicitud con datos inválidos:", crudo?.id, err); }
                 });
                 docs.sort((a, b) => b.fechaFormateada - a.fechaFormateada);
                 window.datosSeguimientos = docs; window.allDashboardData = docs;
@@ -4116,10 +4247,96 @@
                 renderSeguimientosTable(window.filtroActualSeguimiento); window.renderBuzonPausados(); window.aplicarFiltrosDashboard(); window.renderBandejaRevision(); window.renderTablaAvisos(); window.renderizarCampana();
                 if (window.visorAbiertoId) window.abrirVisor(window.visorAbiertoId);
             };
+            // Al abrir: todas las abiertas (sin importar su fecha) y las creadas en los últimos N días, en vivo.
+            // Lo más antiguo se trae solo cuando se necesita (Dashboard «Todo» o fechas anteriores, historial en Seguimientos).
+            // Si Firebase rechaza alguna consulta (por ejemplo, falta un índice), se vuelve a cargar todo como antes.
             const colCobros = collection(db, "Cobros");
-            if (esAdmin()) onSnapshot(colCobros, procesarCobros, errorEscucha("solicitudes"));
-            else if (camps.length > 0) onSnapshot(query(colCobros, where("campaña", "in", camps)), procesarCobros, errorEscucha("solicitudes"));
-            else mostrarToast("Tu usuario no tiene campaña asignada: no verás solicitudes.", "warning");
+            const fuentes = new Map();   // escucha -> Map(id -> datos)
+            const extra = new Map();     // historial traído aparte (no en vivo)
+            let quitar = []; let tRecomp = null; let modoCompleto = false;
+            const enVivo = (id) => [...fuentes.values()].some(m => m.has(id));
+            const recomponer = () => { clearTimeout(tRecomp); tRecomp = setTimeout(() => {
+                const todo = new Map(extra); fuentes.forEach(m => m.forEach((v, k) => todo.set(k, v)));
+                procesarCobros([...todo.values()]);
+                // Los avisos que llegaron antes que las solicitudes se vuelven a pintar con el nombre correcto.
+                if (!window.__avisosRepintados && Object.keys(fuentesNotif).length) { window.__avisosRepintados = true; procesarNotificaciones(); }
+            }, 40); };
+            const escuchar = (nombre, q, alFallar) => {
+                fuentes.set(nombre, new Map());
+                quitar.push(onSnapshot(q, s => {
+                    const antes = fuentes.get(nombre) || new Map(); const ahora = new Map();
+                    s.forEach(ds => ahora.set(ds.id, { id: ds.id, ...ds.data() }));
+                    fuentes.set(nombre, ahora);
+                    // Una que salió de las abiertas (se cerró) y es más antigua que el periodo: se sigue sola para no perderla de vista.
+                    if (window.cargaParcial) antes.forEach((v, id) => { if (!ahora.has(id) && !enVivo(id)) { extra.set(id, v); window.vigilarSolicitud(id); } });
+                    recomponer();
+                }, alFallar || errorEscucha("solicitudes")));
+            };
+            const cargarTodo = (motivo) => {
+                if (modoCompleto) return; modoCompleto = true;
+                if (motivo) console.warn("Carga completa de solicitudes:", motivo);
+                quitar.forEach(u => { try { u(); } catch (e) {} }); quitar = []; fuentes.clear(); extra.clear(); vigiladas.clear();
+                window.cargaParcial = false; window.cargaDesde = null;
+                escuchar("todas", esAdmin() ? colCobros : query(colCobros, where("campaña", "in", camps)));
+                pintarNotaHistorial();
+            };
+            const falloParcial = (nombre) => (e) => {
+                if (e?.code === "permission-denied") return errorEscucha("solicitudes")(e);
+                cargarTodo(`${nombre}: ${e?.code || ""} ${e?.message || e}`);
+            };
+            const vigiladas = new Set();
+            window.vigilarSolicitud = (id, alLlegar) => {
+                if (vigiladas.has(id)) { if (alLlegar) alLlegar(); return; }
+                vigiladas.add(id); const clave = "una:" + id; let primera = true;
+                quitar.push(onSnapshot(doc(db, "Cobros", id), ds => {
+                    const m = new Map(); if (ds.exists()) m.set(id, { id, ...ds.data() }); else extra.delete(id);
+                    fuentes.set(clave, m); recomponer();
+                    if (primera && alLlegar) { primera = false; setTimeout(alLlegar, 80); }
+                }, (e) => { console.warn("Solicitud", id, e?.code); vigiladas.delete(id); }));
+            };
+            // Estatus que cuentan como cerrados (igual que la pestaña «Cerradas» de Seguimientos).
+            const estatusCerrados = () => (window.configCatalogos?.estatus_tickets || ESTATUS_BASE).filter(e => { const m = motorDe(e); return m === "EXITO" || m === "CERRADO" || (m === "INACTIVO" && e !== "PAUSADO"); });
+            const iniciarCobros = () => {
+                if (!esAdmin() && !camps.length) return mostrarToast("Tu usuario no tiene campaña asignada: no verás solicitudes.", "warning");
+                const dias = Number(window.configSistema?.carga_dias ?? 90); const cerrados = estatusCerrados();
+                if (!(dias > 0) || !cerrados.length || cerrados.length > 10) return cargarTodo(dias > 0 ? "más de 10 estatus cerrados" : "");
+                const desde = new Date(Date.now() - dias * 864e5); desde.setHours(0, 0, 0, 0);
+                window.cargaParcial = true; window.cargaDesde = desde; window.cargaDias = dias;
+                // Abiertas: todo lo que no está cerrado (incluye estatus antiguos o personalizados).
+                if (esAdmin()) escuchar("abiertas", query(colCobros, where("estatus", "not-in", cerrados)), falloParcial("abiertas"));
+                else camps.forEach(c => escuchar("abiertas:" + c, query(colCobros, where("campaña", "==", c), where("estatus", "not-in", cerrados)), falloParcial("abiertas")));
+                // Recientes (fecha guardada como fecha o, en registros antiguos, como texto).
+                const base = esAdmin() ? [] : [where("campaña", "in", camps)];
+                escuchar("recientes", query(colCobros, ...base, where("fecha", ">=", desde)), falloParcial("recientes"));
+                escuchar("recientes-texto", query(colCobros, ...base, where("fecha", ">=", desde.toISOString())), falloParcial("recientes-texto"));
+                pintarNotaHistorial();
+            };
+            // Trae lo anterior al periodo cargado. desdeFecha = Date, o null para todo el historial.
+            window.asegurarHistorial = (desdeFecha) => {
+                if (!window.cargaParcial || !window.cargaDesde) return Promise.resolve();
+                if (desdeFecha && desdeFecha >= window.cargaDesde) return Promise.resolve();
+                if (window.cargandoHistorial) return window.cargandoHistorial;
+                const hasta = window.cargaDesde;
+                mostrarToast(desdeFecha ? `Trayendo solicitudes desde el ${desdeFecha.toLocaleDateString()}…` : "Trayendo todo el historial…", "info");
+                window.cargandoHistorial = (async () => {
+                    try {
+                        const base = esAdmin() ? [] : [where("campaña", "in", camps)];
+                        const snaps = desdeFecha
+                            ? await Promise.all([getDocs(query(colCobros, ...base, where("fecha", ">=", desdeFecha), where("fecha", "<", hasta))), getDocs(query(colCobros, ...base, where("fecha", ">=", desdeFecha.toISOString()), where("fecha", "<", hasta.toISOString())))])
+                            : [await getDocs(esAdmin() ? colCobros : query(colCobros, ...base))];
+                        let n = 0; snaps.forEach(sn => sn.forEach(ds => { if (!enVivo(ds.id)) { extra.set(ds.id, { id: ds.id, ...ds.data() }); n++; } }));
+                        window.cargaDesde = desdeFecha || null;
+                        recomponer(); pintarNotaHistorial();
+                        mostrarToast(n ? `Listo: ${n} ${n === 1 ? "solicitud anterior" : "solicitudes anteriores"}.` : "No hay solicitudes anteriores en ese periodo.", "success");
+                    } catch (e) { console.warn("Historial:", e); mostrarToast("No se pudo traer el historial. Intenta de nuevo.", "error"); }
+                    finally { window.cargandoHistorial = null; }
+                })();
+                return window.cargandoHistorial;
+            };
+            // Empieza cuando ya llegaron los ajustes y el catálogo de estatus (o a los 5 s, por si alguno no llega).
+            let cobrosIniciados = false;
+            window.listoParaCobros = (que) => { (window.__listos = window.__listos || {})[que] = true; if (!cobrosIniciados && window.__listos.general && window.__listos.catalogos) { cobrosIniciados = true; iniciarCobros(); } };
+            setTimeout(() => { if (!cobrosIniciados) { cobrosIniciados = true; iniciarCobros(); } }, 5000);
 
             // Refresca indicadores de SLA aunque no cambie ningún dato.
             setInterval(() => renderSeguimientosTable(window.filtroActualSeguimiento), 5 * 60 * 1000);
@@ -4337,6 +4554,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
             try {
                 await updateDoc(doc(db, "Cobros", d.id), act);
                 if (d.agente && d.agente !== window.userName) window.crearNotificacionSistema(d.ticket, d.campaña, d.agente, "REBOTE", `Rebotó el correo de ${etiquetaSol(d)} (${correo}). Confirma el correo con el cliente y reenvía.`);
+                avisarAQuienEnvio(d, "REBOTE", correo, d.agente !== window.userName ? d.agente : "");
                 inp.value = ""; mostrarToast(`${etiquetaSol(d)} quedó en Correos con problema.`, "success");
             } catch (e) { console.error(e); mostrarToast("No se pudo registrar el rebote. Intenta de nuevo.", "error"); }
         };
@@ -4434,6 +4652,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
             try {
                 await updateDoc(doc(db, "Cobros", id), act);
                 if (accion !== "COMPLETAR" && d.agente && d.agente !== window.userName) window.crearNotificacionSistema(d.ticket, d.campaña, d.agente, accion === "COMPROBANTE" ? "COMPROBANTE" : "NUEVA_RESPUESTA", accion === "COMPROBANTE" ? `${window.userName} registró el comprobante de ${etiquetaSol(d)}.` : `${d.cliente?.contacto || "El cliente"} respondió. Lo registró ${window.userName}.`);
+                if (accion === "COMPLETAR") avisarAQuienEnvio(d, "COMPLETADO", act.orden_servicio || ordenDe(d));
                 mostrarToast(`${etiquetaSol(d)}: ${a.corto.toLowerCase()} registrado.`, "success");
             } catch (e) { console.error(e); mostrarToast("No se pudo registrar. Revisa tu conexión e intenta de nuevo.", "error"); }
         };
@@ -4600,6 +4819,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
         // DASHBOARD
         // =====================================================================
         window.aplicarFiltrosDashboard = () => {
+            { const fIh = document.getElementById("filtro-inicio").value; const dIh = fIh ? new Date(fIh + "T00:00:00") : null; if (window.cargaParcial && window.cargaDesde && (!dIh || dIh < window.cargaDesde)) window.asegurarHistorial?.(dIh); }
             const fI = document.getElementById("filtro-inicio").value; const fF = document.getElementById("filtro-fin").value; const fE = document.getElementById("filtro-estatus").value || "TODOS"; const fA = document.getElementById("filtro-agente").value || "TODOS";
             const dI = fI ? new Date(fI + "T00:00:00") : null; const dF = fF ? new Date(fF + "T23:59:59.999") : null;
             // CORREGIDO: antes se hacía setHours() sobre la fecha ORIGINAL y se perdía la hora de todas las solicitudes.
