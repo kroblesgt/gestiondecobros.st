@@ -1,0 +1,21 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "Cobros",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "`campaña`", "order": "ASCENDING" },
+        { "fieldPath": "fecha", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "Cobros",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "`campaña`", "order": "ASCENDING" },
+        { "fieldPath": "estatus", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
