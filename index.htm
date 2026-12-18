@@ -582,6 +582,8 @@
         /* Aviso de historial parcial en Seguimientos */
         .nota-historial { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; font-size: 13px; color: var(--texto-2); border-top: 1px solid var(--linea); background: var(--superficie-2); }
         .nota-historial[hidden] { display: none; }
+        .chip-buzon { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: #EEE9FB; color: #5B4A99; white-space: nowrap; }
+        .envio-desde { font-size: 12.5px; color: var(--texto-3); text-align: center; margin: 6px 0 0; }
         /* Tiempo (SLA) en Seguimientos */
         .sla-celda { min-width: 140px; max-width: 200px; white-space: normal; }
         .sla-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -921,7 +923,7 @@
                     <h1 id="titulo-seccion">Cobros ST</h1>
                 </div>
                 <div class="topbar-der">
-                    <div class="turno-chip" id="turno-chip" title="Persona de turno para revisar las respuestas de los clientes en Soporte ST"><i class="fas fa-inbox"></i> <span id="turno-chip-texto"></span></div>
+                    <div class="turno-chip" id="turno-chip" title="Persona de turno para revisar las respuestas de los clientes en Soporte ST y Call Center ST"><i class="fas fa-inbox"></i> <span id="turno-chip-texto"></span></div>
                     <div class="bell-container" id="bell-icon-container" onclick="toggleNotifications()" role="button" tabindex="0" aria-label="Notificaciones"><i class="fas fa-bell"></i><div class="bell-badge" id="bell-badge" style="display:none;">0</div></div>
                     <div class="usuario-chip">
                         <span class="avatar" id="uAvatar">·</span>
@@ -1067,6 +1069,7 @@
                             <label class="confirmar"><input type="checkbox" id="check-confirmar"> <span>Revisé con el cliente los datos, servicios y total.</span></label>
                             <div class="resumen-acciones">
                                 <button id="btn-enviar-correo" class="btn btn-accent ancho" onclick="procesarCobro('Correo')"><i class="fas fa-envelope"></i> Enviar por correo</button>
+                                <p class="envio-desde" id="envio-desde"></p>
                                 <button id="btn-enviar-wa" class="btn btn-wa ancho" onclick="procesarCobro('WhatsApp')"><i class="fab fa-whatsapp"></i> Enviar por WhatsApp</button>
                             </div>
                             <div class="secundarias">
@@ -1180,6 +1183,7 @@
                     </div>
                     <select id="rev-canal" style="display:none;" aria-hidden="true"><option value="Correo">Enviadas por correo</option></select>
                     <select id="rev-agente" onchange="renderBandejaRevision()" style="width:auto;" aria-label="Agente"><option value="TODOS">Todos los agentes</option></select>
+                    <select id="rev-buzon" onchange="renderBandejaRevision()" style="width:auto;" aria-label="Buzón"><option value="TODOS">Los dos buzones</option><option value="SOPORTE">Soporte ST</option><option value="CALLCENTER">Call Center ST</option></select>
                 </div>
 
                 <div class="barra-filtros">
@@ -1422,12 +1426,23 @@
                             <div class="card">
                                 <h3 class="card-titulo">Canales de envío</h3>
                                 <p class="card-sub">Si un canal falla, apágalo aquí y el botón desaparece para todos los agentes.</p>
-                                <div class="switch"><div><b>Envío por correo</b><small>Correos desde Soporte ST a través de Make. Al apagarlo, tampoco se pueden responder correos desde el visor.</small></div><label class="toggle"><input type="checkbox" id="conf-correo-estado"><span></span></label></div>
+                                <div class="switch"><div><b>Envío por correo</b><small>Correos desde el buzón de cada usuario (Soporte ST o Call Center ST) a través de Make. Al apagarlo, tampoco se pueden responder correos desde el visor.</small></div><label class="toggle"><input type="checkbox" id="conf-correo-estado"><span></span></label></div>
                                 <div class="switch"><div><b>Envío por WhatsApp</b><small>Abre WhatsApp con el mensaje armado con la plantilla.</small></div><label class="toggle"><input type="checkbox" id="conf-wa-estado"><span></span></label></div>
                                 <div class="form-grid" style="margin-top:14px; margin-bottom:0;">
                                     <div class="input-group"><label for="conf-make-limite">Créditos de Make al mes</label><input type="number" id="conf-make-limite" min="100" step="100" class="num" placeholder="1000"><p class="ayuda">1,000 en el plan gratuito. Cámbialo si suben de plan; el Dashboard avisa al 60 % y al 85 %.</p></div>
                                 </div>
                                 <div class="panel-pie"><button class="btn btn-primary" onclick="guardarAvisosCanales()"><i class="fas fa-check"></i> Guardar aviso y canales</button></div>
+                            </div>
+                            <div class="card">
+                                <h3 class="card-titulo">Buzones de envío</h3>
+                                <p class="card-sub">Cada usuario tiene su buzón en Usuarios. El cobro sale de ese buzón, y los reenvíos y respuestas siguen saliendo del mismo para no partir la conversación.</p>
+                                <table class="tabla-simple" style="width:100%; margin-bottom:10px;"><tr><td><b>Soporte ST</b></td><td>soportest@distelsa.com.gt</td><td class="muted">Principal</td></tr><tr><td><b>Call Center ST</b></td><td>callcenter.st@distelsa.com.gt</td><td class="muted">Necesita su conexión en Make</td></tr></table>
+                                <div class="switch"><div><b>Enviar desde Call Center ST</b><small>Actívalo cuando Make ya tenga la conexión de callcenter.st y la prueba de abajo haya llegado bien. Mientras esté apagado, todo sale de Soporte ST.</small></div><label class="toggle"><input type="checkbox" id="conf-buzon-cc"><span></span></label></div>
+                                <div class="form-grid" style="margin-top:12px; margin-bottom:0; align-items:end;">
+                                    <div class="input-group"><label for="conf-buzon-prueba">Enviar una prueba a</label><input type="email" id="conf-buzon-prueba" placeholder="tu.correo@distelsa.com.gt"></div>
+                                    <div class="input-group"><button class="btn btn-outline" onclick="probarBuzonCC()"><i class="fas fa-paper-plane"></i> Probar envío desde Call Center ST</button><p class="ayuda">Gasta unos 2 créditos de Make.</p></div>
+                                </div>
+                                <div class="panel-pie"><button class="btn btn-primary" onclick="guardarBuzones()"><i class="fas fa-check"></i> Guardar buzones</button></div>
                             </div>
                             <div class="card">
                                 <h3 class="card-titulo">Tipos de cobro</h3>
@@ -1681,6 +1696,7 @@
                         <div class="input-group"><label for="u-camp">Campañas</label><select id="u-camp" multiple style="min-height:84px;"></select><p class="ayuda">Ctrl + clic para elegir varias.</p></div>
                         <div class="input-group"><label for="u-firma">Cargo en la firma del correo</label><textarea id="u-firma" rows="2" placeholder="Ej: Especialista de cobros"></textarea></div>
                         <div class="input-group"><label for="u-firma-img">Imagen de firma (enlace JPG o PNG)</label><input type="url" id="u-firma-img" placeholder="https://..."></div>
+                        <div class="input-group"><label for="u-buzon">Buzón de envío</label><select id="u-buzon"><option value="SOPORTE">Soporte ST (soportest@distelsa.com.gt)</option><option value="CALLCENTER">Call Center ST (callcenter.st@distelsa.com.gt)</option></select><p class="ayuda">Sus cobros salen de este buzón y las respuestas del cliente llegan ahí. Call Center ST se usa cuando se activa en Ajustes → Aviso y canales.</p></div>
                     </div>
                     <div style="display:flex; gap:8px; justify-content:flex-end;">
                         <button class="btn btn-ghost" id="btn-cancel-user" style="display:none;" onclick="cancelarEdicion('Usuarios')">Cancelar</button>
@@ -1825,7 +1841,7 @@
         const RESUMEN_DEFECTO = { activo: false, hora: "17:00", dias: ["1", "2", "3", "4", "5", "6"], canal: "APP", destinatarios: [], campana: "TODAS", secciones: { dia: true, pendiente: true, problemas: true, fechas: true, agentes: true, calidad: true } };
         const SECCIONES_RESUMEN = [["dia", "Lo de hoy", "Enviados, cobrados, completados sin sumar Q, cerrados sin cobro y anulados"], ["pendiente", "Dinero pendiente", "Por antigüedad: menos de 24 h, 1 a 3 días, más de 3 días"], ["problemas", "Correos con problema", "No se pudieron enviar o rebotaron"], ["fechas", "Fechas ofrecidas que ya pasaron", "Clientes con fecha prometida y sin cobrar"], ["agentes", "Detalle por agente", "Enviados y cobrados hoy, y pendientes viejos de cada uno"], ["calidad", "Correcciones y reenvíos del día", "Datos corregidos, reenvíos y rebotes"]];
         const CONFIG_DEFECTO = {
-            sla_horas: 24, seguimiento_monitor: true, avisar_quien_envio: true, carga_dias: 90, primera_llamada_horas: 4, intentos_llamada: 3, neonet_habilitado: true, neonet_mensaje_alterno: "", wa_habilitado: true, correo_habilitado: true, precio_diagnostico: 175,
+            sla_horas: 24, seguimiento_monitor: true, avisar_quien_envio: true, buzon_callcenter_activo: false, carga_dias: 90, primera_llamada_horas: 4, intentos_llamada: 3, neonet_habilitado: true, neonet_mensaje_alterno: "", wa_habilitado: true, correo_habilitado: true, precio_diagnostico: 175,
             aviso_global: { activo: false, tipo: "info", texto: "" }, sesion_minutos: 0, make_limite: 1000,
             modo_respuestas: "MANUAL", revision_turnos: {},
             campos_obligatorios: { correo: false, nit: false, direccion: false, equipo: false, orden: false, fac_nit: true, fac_nombre: true, link: true },
@@ -2100,7 +2116,7 @@
                 window.userName = c.nombre || window.userId;
                 let perfil = {};
                 try { const s = await getDoc(doc(db, "Usuarios", window.userId)); if (s.exists()) perfil = s.data(); } catch (e) { console.warn(e); }
-                window.userFirma = perfil.firma || ""; window.userFirmaImg = perfil.firma_img || "";
+                window.userFirma = perfil.firma || ""; window.userFirmaImg = perfil.firma_img || ""; window.userBuzon = perfil.buzon || "SOPORTE";
                 cargarPreferencias(perfil.preferencias);
                 setDoc(doc(db, "Usuarios", window.userId), { is_online: true, last_login: new Date().toISOString() }, { merge: true }).catch(() => {});
                 await completarLoginUI();
@@ -2231,7 +2247,7 @@
             }, () => {});
             onSnapshot(doc(db, "Usuarios", window.userId), s => {
                 if (!s.exists()) return; const u = s.data();
-                window.userFirma = u.firma || ""; window.userFirmaImg = u.firma_img || "";
+                window.userFirma = u.firma || ""; window.userFirmaImg = u.firma_img || ""; window.userBuzon = u.buzon || "SOPORTE"; window.pintarEnvioDesde?.();
                 const norm = (v) => (Array.isArray(v) ? v : [v]).filter(Boolean).map(String).sort();
                 const firma = JSON.stringify({ rol: String(u.rol || "").toUpperCase(), c: u["campaña"] === undefined ? null : norm(u["campaña"]), n: u.nombre || "" });
                 const cambio = (u.rol && String(u.rol).toUpperCase() !== window.userRol) || (u["campaña"] !== undefined && JSON.stringify(norm(u["campaña"])) !== JSON.stringify(norm(window.userCamp))) || (u.nombre && u.nombre !== window.userName);
@@ -2555,6 +2571,14 @@
         // ---- Corregir correo y reenviar la MISMA solicitud (sin abrir otro seguimiento) ----
         // ---- Envío al cliente: constancia de cuándo, a dónde y quién envió (para confirmarle al cliente) ----
         const fechaHora = (f) => f ? `${f.toLocaleDateString()} a las ${f.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "";
+        // Buzones de envío: cada usuario tiene el suyo; la solicitud guarda de cuál salió.
+        const BUZONES = { SOPORTE: { nombre: "Soporte ST", correo: "soportest@distelsa.com.gt" }, CALLCENTER: { nombre: "Call Center ST", correo: "callcenter.st@distelsa.com.gt" } };
+        const callcenterActivo = () => window.configSistema?.buzon_callcenter_activo === true;
+        const buzonDe = (d) => BUZONES[d?.buzon === "CALLCENTER" ? "CALLCENTER" : "SOPORTE"];
+        const miBuzon = () => BUZONES[window.userBuzon === "CALLCENTER" && callcenterActivo() ? "CALLCENTER" : "SOPORTE"];
+        const chipBuzon = (d) => d?.buzon === "CALLCENTER" ? '<span class="chip-buzon" title="Salió de callcenter.st@distelsa.com.gt: las respuestas llegan a ese buzón"><i class="fas fa-headset"></i> Call Center ST</span>' : "";
+        window.buzonDe = buzonDe;
+        window.pintarEnvioDesde = () => { const e = document.getElementById("envio-desde"); if (!e) return; const b = miBuzon(); e.innerHTML = `<i class="fas fa-paper-plane"></i> El correo sale de <b>${esc(b.nombre)}</b> (${esc(b.correo)})`; };
         function constanciaEnvio(d, lectura) {
             const canal = d.canal_envio || d.metodoEnvio || "";
             const env = toDate(d.enviado_en) || toDate(d.correo_enviado_en) || (["Correo", "WhatsApp"].includes(canal) && d.estatus !== "PAUSADO" ? d.fechaFormateada : null);
@@ -2566,7 +2590,7 @@
                 : err ? `<span class="envio-estado mal"><i class="fas fa-triangle-exclamation"></i> No se pudo enviar</span>`
                 : `<span class="envio-estado ok"><i class="fas fa-circle-check"></i> Enviado, sin rebote registrado</span>`;
             const filas = [
-                dato("Canal", canal === "WhatsApp" ? '<i class="fab fa-whatsapp" style="color:#178a43;"></i> WhatsApp' : '<i class="fas fa-envelope" style="color:var(--azul);"></i> Correo desde Soporte ST'),
+                dato("Canal", canal === "WhatsApp" ? '<i class="fab fa-whatsapp" style="color:#178a43;"></i> WhatsApp' : `<i class="fas fa-envelope" style="color:var(--azul);"></i> Correo desde ${esc(buzonDe(d).nombre)}<small class="muted" style="display:block;">${esc(buzonDe(d).correo)}</small>`),
                 dato(err && !reb ? "Se intentó enviar" : "Enviado", `${esc(fechaHora(env))}<small class="muted" style="display:block;">por ${esc(d.enviado_por || creadorDe(d) || "—")}</small>`),
                 canal === "Correo" ? dato("A", esc(primerCorreo || "—")) : dato("Al teléfono", esc(d.cliente?.tel || "—")),
                 ...reenvios.map((r, i) => dato(reenvios.length > 1 ? `Reenvío ${i + 1}` : "Reenviado", `${esc(fechaHora(r.f))}${r.a ? ` a ${esc(r.a)}` : ""}<small class="muted" style="display:block;">por ${esc(r.por || "—")}</small>`))
@@ -3147,6 +3171,7 @@
             const ordenGuardada = d.orden_servicio || ""; const fechaGuardada = d.prioridad?.fecha_ofrecida === "SI" ? (d.prioridad.fecha_establecida || "") : "";
             const ov = document.createElement("div"); ov.className = "modal-overlay modal-motivo"; ov.style.zIndex = "4000";
             ov.innerHTML = `<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rc-titulo" style="max-width:640px;"><div class="modal-head"><h3 id="rc-titulo">Respuesta para Outlook</h3><button class="btn btn-ghost btn-icon" data-r="0" aria-label="Cerrar"><i class="fas fa-times"></i></button></div><div class="modal-body">
+                ${d.buzon === "CALLCENTER" ? `<div class="nota-buzon" style="margin:0 0 10px; padding:8px 12px; border-radius:8px; background:#EEE9FB; color:#4A3C85; font-size:13px;"><i class="fas fa-headset"></i> Este cobro salió de <b>Call Center ST</b>: responde desde <b>callcenter.st@distelsa.com.gt</b>.</div>` : ""}
                 <div class="input-group"><label for="rc-plantilla">Plantilla</label><select id="rc-plantilla">${misPlantillas().length ? `<optgroup label="Mis plantillas">${misPlantillas().map((x, i) => `<option value="m:${i}">${esc(x.nombre)}</option>`).join("")}</optgroup>` : ""}<optgroup label="Del equipo">${plantillasOutlook().map((x, i) => `<option value="e:${i}">${esc(x.nombre)}</option>`).join("")}</optgroup></select></div>
                 <div class="form-grid" style="grid-template-columns:1fr 1fr; gap:12px;"><div class="input-group"><label for="rc-orden">Orden(es) de servicio <span class="req" id="rc-orden-req">*</span></label><input type="text" id="rc-orden" value="${esc(ordenGuardada)}" placeholder="Si son varias, sepáralas con coma" autocomplete="off"></div><div class="input-group"><label for="rc-fecha">Fecha programada <span class="req" id="rc-fecha-req">*</span></label><input type="date" id="rc-fecha" value="${esc(fechaGuardada)}"></div></div>
                 <div class="input-group" id="rc-limite-grupo" hidden><label for="rc-limite">Fecha límite para que responda <span class="req">*</span></label><input type="date" id="rc-limite" value="${fechaLimiteSugerida()}" style="max-width:220px;"></div>
@@ -3509,7 +3534,7 @@
                 const bR = d.estatus === "COMPROBANTE RECIBIDO"
                     ? `<button class="btn-rev fin" onclick="registrarRespuesta(${js(id)}, 'COMPLETAR')"><i class="fas fa-circle-check"></i> Pago verificado</button>`
                     : `<button class="btn-rev" onclick="registrarRespuesta(${js(id)}, 'RESPONDIO')"><i class="fas fa-reply"></i> Respondió</button><button class="btn-rev comp" onclick="registrarRespuesta(${js(id)}, 'COMPROBANTE')"><i class="fas fa-file-invoice-dollar"></i> Envió comprobante</button>`;
-                bloqueRegistro = `<div class="registro-cliente"><p><b>¿El cliente contestó en Soporte ST?</b> Regístralo aquí; queda en el historial.</p><div class="acciones">${bR}</div></div>`;
+                bloqueRegistro = `<div class="registro-cliente"><p><b>¿El cliente contestó en ${esc(buzonDe(d).nombre)}?</b> Regístralo aquí; queda en el historial.</p><div class="acciones">${bR}</div></div>`;
             }
             document.getElementById("v-cuerpo").innerHTML = `<div class="visor-chat"><div class="chat-area">${chatHTML}</div>${composer}</div><div class="visor-lateral">${bloqueRegistro}${asignacion}${bloqueLlamada}${bloqueEnvio}${d.estatus !== "ANULADO" ? `<div class="bloque bloque-outlook"><button class="btn btn-outline btn-sm" onclick="respuestaOutlook(${js(id)}, ${esLectura ? "false" : "true"})"><i class="fas fa-file-lines"></i> Respuesta para Outlook</button><p class="ayuda" style="margin-top:6px;">Elige una plantilla y cópiala lista para pegar en Outlook.</p></div>` : ""}${bloqueCliente}${bloqueServicios}${bloquePago}</div>`;
             const modal = document.getElementById("modal-visor");
@@ -3699,6 +3724,19 @@
             if (id === "aj-resumen") window.pintarResumenAjustes();
         };
 
+        window.guardarBuzones = async () => {
+            if (!soloAdmin()) return;
+            const activo = document.getElementById("conf-buzon-cc").checked;
+            if (activo && !callcenterActivo() && !await window.confirmar({ titulo: "Enviar desde Call Center ST", texto: "Desde ahora, los usuarios con buzón Call Center ST enviarán sus cobros desde callcenter.st@distelsa.com.gt. Hazlo solo si la prueba llegó bien.", boton: "Activar", claseBoton: "btn-primary" })) return;
+            await guardarGeneral({ buzon_callcenter_activo: activo }, activo ? "Call Center ST activado." : "Todo saldrá de Soporte ST.", "aj-avisos");
+        };
+        window.probarBuzonCC = async () => {
+            if (!soloAdmin()) return;
+            const para = document.getElementById("conf-buzon-prueba").value.trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para)) return mostrarToast("Escribe el correo donde quieres recibir la prueba.", "warning");
+            try { await httpsCallable(functions, "probarBuzon")({ buzon: "CALLCENTER", para }); mostrarToast(`Prueba enviada a ${para}. Revisa que llegue de callcenter.st@distelsa.com.gt.`, "success"); }
+            catch (e) { mostrarToast(e?.message || "No se pudo enviar la prueba.", "error"); }
+        };
         window.guardarAvisosCanales = async () => {
             if (!soloAdmin()) return;
             const texto = document.getElementById("conf-aviso-texto").value.trim();
@@ -3959,7 +3997,7 @@
             } else if (tipo === "Usuarios") {
                 document.getElementById("card-usuarios").classList.add("edit-mode"); document.getElementById("u-id").value = id; document.getElementById("u-id").disabled = true;
                 document.getElementById("u-nom").value = d.nombre || ""; document.getElementById("u-pass").value = ""; document.getElementById("u-pass").placeholder = "Dejar vacío para no cambiar";
-                document.getElementById("u-rol").value = d.rol || ""; document.getElementById("u-firma").value = d.firma || ""; document.getElementById("u-correo").value = d.correo || ""; document.getElementById("u-firma-img").value = d.firma_img || "";
+                document.getElementById("u-rol").value = d.rol || ""; document.getElementById("u-firma").value = d.firma || ""; document.getElementById("u-buzon").value = d.buzon === "CALLCENTER" ? "CALLCENTER" : "SOPORTE"; document.getElementById("u-correo").value = d.correo || ""; document.getElementById("u-firma-img").value = d.firma_img || "";
                 const camps = Array.isArray(d.campaña) ? d.campaña : [d.campaña]; Array.from(document.getElementById("u-camp").options).forEach(opt => opt.selected = camps.includes(opt.value));
                 document.getElementById("btn-save-user").innerHTML = '<i class="fas fa-check"></i> Guardar cambios'; document.getElementById("card-usuarios").scrollIntoView({ behavior: "smooth", block: "start" }); document.getElementById("btn-cancel-user").style.display = "inline-flex";
             }
@@ -4000,7 +4038,7 @@
                     if (editando && password && password.length < 6) return mostrarToast("La contraseña debe tener al menos 6 caracteres.", "warning");
                     const btn = document.getElementById("btn-save-user"); btn.disabled = true;
                     try {
-                        await fnGestionarUsuario({ accion: "guardar", id, nombre: document.getElementById("u-nom").value.trim(), password: password || null, rol: document.getElementById("u-rol").value, campanas: Array.from(document.getElementById("u-camp").selectedOptions).map(o => o.value), correo: document.getElementById("u-correo").value.trim(), firma: document.getElementById("u-firma").value, firma_img: document.getElementById("u-firma-img").value.trim(), nuevo: !editando });
+                        await fnGestionarUsuario({ accion: "guardar", id, nombre: document.getElementById("u-nom").value.trim(), password: password || null, rol: document.getElementById("u-rol").value, campanas: Array.from(document.getElementById("u-camp").selectedOptions).map(o => o.value), correo: document.getElementById("u-correo").value.trim(), firma: document.getElementById("u-firma").value, firma_img: document.getElementById("u-firma-img").value.trim(), buzon: document.getElementById("u-buzon").value, nuevo: !editando });
                     } finally { btn.disabled = false; }
                 }
                 mostrarToast(tipo === "Usuarios" ? "Usuario guardado." : tipo === "Roles" ? "Rol guardado." : "Campaña guardada.", "success"); cancelarEdicion(tipo);
@@ -4316,7 +4354,7 @@
                 const textos = { ...CORREO_TEXTOS_DEFECTO, ...(cfg.correo_textos || {}) };
                 // Aviso y canales
                 set("conf-aviso-activo", aviso.activo); set("conf-aviso-tipo", aviso.tipo || "info"); set("conf-aviso-texto", aviso.texto || "");
-                set("conf-correo-estado", cfg.correo_habilitado !== false); set("conf-wa-estado", cfg.wa_habilitado !== false); set("conf-modo-completo", cfg.modo_completo !== false); set("conf-modo-rapido", cfg.modo_rapido !== false); set("conf-make-limite", cfg.make_limite || 1000);
+                set("conf-correo-estado", cfg.correo_habilitado !== false); set("conf-buzon-cc", cfg.buzon_callcenter_activo === true); window.pintarEnvioDesde?.(); set("conf-wa-estado", cfg.wa_habilitado !== false); set("conf-modo-completo", cfg.modo_completo !== false); set("conf-modo-rapido", cfg.modo_rapido !== false); set("conf-make-limite", cfg.make_limite || 1000);
                 // Reglas
                 set("conf-sla", cfg.sla_horas || 24); set("conf-seg-monitor", cfg.seguimiento_monitor !== false); set("conf-avisar-envio", cfg.avisar_quien_envio !== false);
                 { const h = horarioAtencion(); ["lv", "sab", "dom"].forEach(k => { set(`conf-hor-${k}-abre`, h[k].abre); set(`conf-hor-${k}-de`, h[k].de); set(`conf-hor-${k}-a`, h[k].a); }); const mt = metasSla(); set("conf-sla-contestar", mt.contestar); set("conf-sla-comprobante", mt.comprobante); set("conf-sla-corregir", mt.corregir); set("conf-sla-intento", mt.siguiente_intento); } set("conf-carga-dias", String(cfg.carga_dias ?? 90)); set("conf-llamada-horas", cfg.primera_llamada_horas || 4); set("conf-llamada-intentos", cfg.intentos_llamada || 3); set("conf-precio-diag", cfg.precio_diagnostico ?? 175); set("conf-sesion-min", String(cfg.sesion_minutos || 0));
@@ -4835,7 +4873,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
             const tomado = turnoTomadoHoy().includes(window.userName);
             const btnTurno = tomado ? `<button class="btn btn-outline btn-sm" onclick="tomarTurno(false)"><i class="fas fa-right-from-bracket"></i> Dejar el turno</button>` : `<button class="btn btn-primary btn-sm" onclick="tomarTurno(true)"><i class="fas fa-hand"></i> Tomar el turno de hoy</button>`;
             aviso.innerHTML = modoManual()
-                ? `<i class="fas fa-inbox"></i><div><b>Revisión manual.</b> Abre la carpeta <b>gestion de cobros</b> de Soporte ST, busca el número de solicitud y registra aquí lo que contestó el cliente. ${quien}</div><div style="margin-left:auto; flex:none;">${btnTurno}</div>`
+                ? `<i class="fas fa-inbox"></i><div><b>Revisión manual.</b> Abre la carpeta <b>gestion de cobros</b> de Soporte ST${callcenterActivo() ? " (y la bandeja de Call Center ST para las marcadas así)" : ""}, busca el número de solicitud y registra aquí lo que contestó el cliente. ${quien}</div><div style="margin-left:auto; flex:none;">${btnTurno}</div>`
                 : `<i class="fas fa-robot"></i><div><b>La lectura automática está encendida.</b> Las respuestas se registran solas. Usa esta pantalla para lo que no llegó, como clientes que usaron "Responder" en lugar de "Responder a todos". ${quien}</div><div style="margin-left:auto; flex:none;">${btnTurno}</div>`;
             document.getElementById("rev-kpi-tarde-lbl").innerText = `Más de ${sla} h sin respuesta`;
 
@@ -4847,6 +4885,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
                 if (!["ENVIADO", "RECIBIDO", "COMPROBANTE RECIBIDO"].includes(d.estatus) && !(d.estatus === "COMPLETADO" && (finDe(d) || 0) >= hace30)) return false;
                 if (canal !== "TODOS" && canalDe(d) !== canal) return false;
                 if (ag !== "TODOS" && d.agente !== ag && creadorDe(d) !== ag) return false;
+                { const bz = document.getElementById("rev-buzon")?.value || "TODOS"; if (bz !== "TODOS" && (d.buzon === "CALLCENTER" ? "CALLCENTER" : "SOPORTE") !== bz) return false; }
                 if (q && ![d.ticket, d.orden_servicio, d.cliente?.contacto, d.cliente?.correo, d.cliente?.nit, d.agente, d.enviado_por, creadorDe(d)].some(v => String(v || "").toLowerCase().includes(q))) return false;
                 return true;
             });
@@ -4879,7 +4918,7 @@ Hay que confirmar el correo con el cliente y usar “Corregir y reenviar”.`, e
                     : `<button class="btn-rev" onclick="registrarRespuesta(${js(d.id)}, 'RESPONDIO')"><i class="fas fa-reply"></i> ${d.estatus === "RECIBIDO" ? "Volvió a escribir" : "Respondió"}</button> <button class="btn-rev comp" onclick="registrarRespuesta(${js(d.id)}, 'COMPROBANTE')"><i class="fas fa-file-invoice-dollar"></i> Comprobante</button> <button class="btn-rev llamar" onclick="registrarLlamada(${js(d.id)})"><i class="fas fa-phone"></i> Llamé</button>`;
                 const toca = d.estatus !== "COMPLETADO" ? tocaLlamar(d) : ""; const resLl = d.estatus !== "COMPLETADO" ? resumenLlamadas(d) : "";
                 const chipLl = toca ? `<span class="chip-llamar"><i class="fas fa-phone"></i> Toca llamar: ${esc(toca.toLowerCase())}</span>` : resLl ? `<span class="chip-llamada">${esc(resLl)}</span>` : "";
-                return `<tr class="row-card" style="--borde:${tarde ? "var(--rojo)" : (d.estatus === "COMPROBANTE RECIBIDO" ? "var(--ambar)" : "var(--azul)")};"><td>${ordenDe(d) ? `<button class="ticket ticket-copiar" title="Copiar la orden para buscarla en Outlook" onclick="copiarTicket(${js(ordenDe(d))})">${esc(ordenDe(d))}</button>` : talon(d)}${d.tipo_cobro === "RAPIDO" ? '<span class="chip-rapido" style="display:flex; width:max-content;"><i class="fas fa-bolt"></i> Pago rápido</span>' : ""}</td><td class="seg-fecha"><span class="espera ${tarde ? "tarde" : ""}">${tarde ? '<i class="fas fa-clock"></i> ' : ""}hace ${esc(duracion(h))}</span><small>${ico} ${esc(env ? env.toLocaleDateString() : "")}</small></td><td class="rev-persona">${esc(creadorDe(d))}</td><td class="rev-persona">${d.agente && d.agente !== creadorDe(d) ? `<b>${esc(d.agente)}</b><small><i class="fas fa-arrow-right-arrow-left"></i> la tomó</small>` : esc(d.agente || "Sin asignar")}</td><td class="seg-cliente"><b>${esc(d.cliente?.contacto || "Sin nombre")}</b><small>${esc(d.cliente?.correo || d.cliente?.tel || "—")}</small>${chipLl}</td><td class="num" style="text-align:right; font-weight:600; white-space:nowrap;">Q ${fmtQ(d.total)}</td><td>${ultima}</td><td>${botones} ${ver}</td></tr>`;
+                return `<tr class="row-card" style="--borde:${tarde ? "var(--rojo)" : (d.estatus === "COMPROBANTE RECIBIDO" ? "var(--ambar)" : "var(--azul)")};"><td>${ordenDe(d) ? `<button class="ticket ticket-copiar" title="Copiar la orden para buscarla en Outlook" onclick="copiarTicket(${js(ordenDe(d))})">${esc(ordenDe(d))}</button>` : talon(d)}${d.tipo_cobro === "RAPIDO" ? '<span class="chip-rapido" style="display:flex; width:max-content;"><i class="fas fa-bolt"></i> Pago rápido</span>' : ""}${chipBuzon(d)}</td><td class="seg-fecha"><span class="espera ${tarde ? "tarde" : ""}">${tarde ? '<i class="fas fa-clock"></i> ' : ""}hace ${esc(duracion(h))}</span><small>${ico} ${esc(env ? env.toLocaleDateString() : "")}</small></td><td class="rev-persona">${esc(creadorDe(d))}</td><td class="rev-persona">${d.agente && d.agente !== creadorDe(d) ? `<b>${esc(d.agente)}</b><small><i class="fas fa-arrow-right-arrow-left"></i> la tomó</small>` : esc(d.agente || "Sin asignar")}</td><td class="seg-cliente"><b>${esc(d.cliente?.contacto || "Sin nombre")}</b><small>${esc(d.cliente?.correo || d.cliente?.tel || "—")}</small>${chipLl}</td><td class="num" style="text-align:right; font-weight:600; white-space:nowrap;">Q ${fmtQ(d.total)}</td><td>${ultima}</td><td>${botones} ${ver}</td></tr>`;
             }).join("");
         };
 
