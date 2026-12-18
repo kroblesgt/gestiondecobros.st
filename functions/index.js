@@ -26,7 +26,14 @@
  * Secretos (firebase functions:secrets:set NOMBRE):
  *  MAKE_WEBHOOK_ENVIO    URL del webhook del escenario "Cobros ST - Envío"
  *  MAKE_TOKEN            Cadena aleatoria que Make exige y envía de vuelta
- * Parámetro: SOPORTE_CORREO (por defecto soportest@distelsa.com.gt)
+ * Parámetros: SOPORTE_CORREO (por defecto soportest@distelsa.com.gt)
+ *             CALLCENTER_CORREO (por defecto callcenter.st@distelsa.com.gt)
+ *
+ * BUZONES  Cada usuario tiene su buzón de envío (Usuarios.buzon: SOPORTE o CALLCENTER). El cobro
+ *          sale de ese buzón y la solicitud lo guarda (Cobros.buzon), así los reenvíos y respuestas
+ *          siguen en la misma conversación. El correo lleva el encabezado "X-Cobros-Buzon": en Make,
+ *          un enrutador manda cada correo por la conexión de su buzón. Call Center ST solo se usa
+ *          cuando el administrador lo activa en Ajustes (Configuracion/General.buzon_callcenter_activo).
  */
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
@@ -45,6 +52,13 @@ setGlobalOptions({ region: "us-central1", maxInstances: 10 });
 
 const MAKE_WEBHOOK_ENVIO = defineSecret("MAKE_WEBHOOK_ENVIO");
 const SOPORTE_CORREO = defineString("SOPORTE_CORREO", { default: "soportest@distelsa.com.gt", description: "Buzón desde el que se envían los cobros" });
+const CALLCENTER_CORREO = defineString("CALLCENTER_CORREO", { default: "callcenter.st@distelsa.com.gt", description: "Segundo buzón de envío (Call Center ST)" });
+// Buzones de envío. SOPORTE es el principal y el que se usa si algo no cuadra.
+function buzonEnvio(clave, general) {
+  if (clave === "CALLCENTER" && general?.buzon_callcenter_activo === true) return { clave: "CALLCENTER", nombre: "Call Center ST", correo: CALLCENTER_CORREO.value() || "callcenter.st@distelsa.com.gt" };
+  return { clave: "SOPORTE", nombre: "Soporte ST", correo: SOPORTE_CORREO.value() || "soportest@distelsa.com.gt" };
+}
+const correosPropios = () => [SOPORTE_CORREO.value() || "soportest@distelsa.com.gt", CALLCENTER_CORREO.value() || "callcenter.st@distelsa.com.gt"].map(x => x.toLowerCase());
 // Dirección del Mailhook de Make ("Cobros ST - Respuestas"). Va en copia (CC) del correo de cobro:
 // con "Responder a todos" la respuesta llega a Make sin reenvío (Distelsa bloquea el reenvío
 // externo) y también queda en el buzón de Soporte ST, en la misma conversación.
@@ -163,6 +177,7 @@ async function guardarUsuario(datos, llamanteEsAdmin, { soloSiNuevoPassword = fa
   if (!soloSiNuevoPassword || correo) perfil.correo = correo || FieldValue.delete();
   if (datos.firma !== undefined) perfil.firma = String(datos.firma || "");
   if (datos.firma_img !== undefined) perfil.firma_img = safeUrl(datos.firma_img);
+  if (datos.buzon !== undefined) perfil.buzon = datos.buzon === "CALLCENTER" ? "CALLCENTER" : "SOPORTE";
   await db.doc(`Usuarios/${id}`).set(perfil, { merge: true });
 
   return { id, creado: !existente, passwordGenerada };
@@ -454,18 +469,21 @@ async function llamarMake(secreto, payload, etiqueta) {
 // El correo se arma completo (MIME) aquí y Make solo lo entrega a Outlook con "Send a MIME message".
 // Así se pueden poner los encabezados In-Reply-To / References: la respuesta del agente queda
 // en la MISMA conversación que el correo del cliente, usando solo el permiso de enviar.
-async function armarMime({ para, asunto, html, responderA, copiaMake = false, adjuntos = [] }) {
+async function armarMime({ para, asunto, html, responderA, copiaMake = false, adjuntos = [], buzon = null }) {
   const idValido = /^<[^<>\s]+@[^<>\s]+>$/.test(String(responderA || "")) ? responderA : "";
-  const soporte = SOPORTE_CORREO.value() || "soportest@distelsa.com.gt";
+  const bz = buzon || buzonEnvio("SOPORTE");
+  const soporte = bz.correo;
   // Solo en modo automático: el Mailhook va en copia para que Make lea la respuesta del cliente.
   const mailhook = copiaMake ? MAKE_MAILHOOK.value() : "";
   const opciones = {
-    from: { name: "Soporte ST", address: soporte }, to: para, subject: asunto, html,
-    replyTo: { name: "Soporte ST", address: soporte },
+    from: { name: bz.nombre, address: soporte }, to: para, subject: asunto, html,
+    replyTo: { name: bz.nombre, address: soporte },
+    // Make lee este encabezado para enviar el correo por la conexión de su buzón.
+    headers: { "X-Cobros-Buzon": bz.clave },
     // Modo automático: igual que el sistema anterior, el Mailhook va en copia. Con "Responder a todos"
     // la respuesta del cliente llega directo a Make (sin reenvío, que Distelsa bloquea) y a Soporte ST.
     ...(mailhook ? { cc: { name: "Soporte ST - Respuestas", address: mailhook } } : {}),
-    messageId: `<${crypto.randomUUID()}@${(SOPORTE_CORREO.value() || "soportest@distelsa.com.gt").split("@")[1]}>`,
+    messageId: `<${crypto.randomUUID()}@${soporte.split("@")[1]}>`,
     text: htmlATexto(html, { wordwrap: 100, selectors: [{ selector: "img", format: "skip" }] }),
     textEncoding: "quoted-printable",
     ...(adjuntos.length ? { attachments: adjuntos } : {}),
@@ -505,20 +523,22 @@ exports.enviarCorreoCobro = onCall({ secrets: [MAKE_WEBHOOK_ENVIO, MAKE_TOKEN] }
   const ticket = d.ticket || ticketId;
   const copiaMake = modoAutomatico(general);
   const contarEnvio = async () => { await contarConsumo("envio"); if (copiaMake) await contarConsumo("copia"); };
+  // Cobro nuevo: el buzón de quien lo envía. Reenvíos y respuestas: el mismo buzón del cobro (misma conversación).
+  const buzon = buzonEnvio(tipo === "NUEVO_COBRO" ? perfil.buzon : (d.buzon || "SOPORTE"), general);
 
   if (esReenvio) {
     // Mismo contenido y asunto que el envío original, al correo corregido. No cambia quién lo envió (productividad).
     const asunto = d.correo_asunto || asuntoCobro({ ...d, ticket }, general);
     const dd = { ...d, ticket, cliente: { ...(d.cliente || {}), correo } };
-    const mime = await armarMime({ para: correo, asunto, html: (d.tipo_cobro === "RAPIDO" ? htmlPagoRapido : htmlNuevoCobro)(dd, general, agente, perfil), copiaMake, adjuntos });
-    await llamarMake(MAKE_WEBHOOK_ENVIO, { ticket, correo, asunto, mime }, "reenvío");
+    const mime = await armarMime({ para: correo, asunto, html: (d.tipo_cobro === "RAPIDO" ? htmlPagoRapido : htmlNuevoCobro)(dd, general, agente, perfil), copiaMake, adjuntos, buzon });
+    await llamarMake(MAKE_WEBHOOK_ENVIO, { ticket, correo, asunto, mime, buzon: buzon.clave }, "reenvío");
     await db.runTransaction(async (tx) => {
       const actual = (await tx.get(ref)).data() || {};
       const hist = [...(actual.historial_respuestas || [])];
       const cambio = correoAnterior.toLowerCase() !== correo.toLowerCase() ? ` (antes: ${correoAnterior || "sin correo"})` : "";
       hist.push({ tipo: "agente", fecha: new Date().toISOString(), agente, mensaje: `✉️ Solicitud reenviada por correo a ${correo}${cambio}.${motivoReenvio ? `\nMotivo: ${motivoReenvio}` : ""}`, enviado_por_correo: false });
       const act = {
-        "cliente.correo": correo, correo_asunto: asunto, historial_respuestas: hist,
+        "cliente.correo": correo, correo_asunto: asunto, historial_respuestas: hist, buzon: buzon.clave, buzon_correo: buzon.correo,
         reenviado_por: agente, reenviado_en: FieldValue.serverTimestamp(), envios_correo: FieldValue.increment(1),
         ultima_actividad: FieldValue.serverTimestamp(), actualizado_por: agente, fecha_actualizacion: FieldValue.serverTimestamp(),
       };
@@ -533,13 +553,14 @@ exports.enviarCorreoCobro = onCall({ secrets: [MAKE_WEBHOOK_ENVIO, MAKE_TOKEN] }
 
   if (tipo === "NUEVO_COBRO") {
     const asunto = asuntoCobro({ ...d, ticket }, general);
-    const mime = await armarMime({ para: correo, asunto, html: (d.tipo_cobro === "RAPIDO" ? htmlPagoRapido : htmlNuevoCobro)({ ...d, ticket }, general, agente, perfil), copiaMake, adjuntos });
-    await llamarMake(MAKE_WEBHOOK_ENVIO, { ticket, correo, asunto, mime }, "envío");
+    const mime = await armarMime({ para: correo, asunto, html: (d.tipo_cobro === "RAPIDO" ? htmlPagoRapido : htmlNuevoCobro)({ ...d, ticket }, general, agente, perfil), copiaMake, adjuntos, buzon });
+    await llamarMake(MAKE_WEBHOOK_ENVIO, { ticket, correo, asunto, mime, buzon: buzon.clave }, "envío");
     // Registro de quién envió (para el Dashboard de productividad).
     await ref.update({
       correo_asunto: asunto,
       correo_enviado_en: FieldValue.serverTimestamp(), enviado_en: FieldValue.serverTimestamp(),
       enviado_por: agente, enviado_por_id: t.loginId, canal_envio: "Correo", envios_correo: FieldValue.increment(1),
+      buzon: buzon.clave, buzon_correo: buzon.correo,
     });
     await contarEnvio();
     logger.info("Cobro enviado a Make", { ticket, por: t.loginId });
@@ -558,8 +579,8 @@ exports.enviarCorreoCobro = onCall({ secrets: [MAKE_WEBHOOK_ENVIO, MAKE_TOKEN] }
     : htmlRespuesta({ ...d, ticket }, agente, mensaje, perfil, general);
   // Usa el asunto con que se envió el cobro, para que quede en la misma conversación del cliente.
   const asunto = "RE: " + (d.correo_asunto || asuntoCobro({ ...d, ticket }, general));
-  const mime = await armarMime({ para: correo, asunto, html, responderA, copiaMake, adjuntos });
-  await llamarMake(MAKE_WEBHOOK_ENVIO, { ticket, correo, asunto, mime }, "envío");
+  const mime = await armarMime({ para: correo, asunto, html, responderA, copiaMake, adjuntos, buzon });
+  await llamarMake(MAKE_WEBHOOK_ENVIO, { ticket, correo, asunto, mime, buzon: buzon.clave }, "envío");
   await contarEnvio();
   await db.runTransaction(async (tx) => {
     const actual = (await tx.get(ref)).data() || {};
@@ -622,8 +643,8 @@ exports.recibirRespuestaCliente = onRequest({ secrets: [MAKE_TOKEN], cors: false
 
     // Con el Mailhook en copia, Make también recibe los correos que envía Soporte ST
     // (cobros y respuestas del agente). Esos no son respuestas del cliente: se ignoran.
-    const soporte = (SOPORTE_CORREO.value() || "soportest@distelsa.com.gt").toLowerCase();
-    if (String(body.remitente || "").toLowerCase().includes(soporte)) { res.json({ ok: true, resultado: "propio" }); return; }
+    const rem = String(body.remitente || "").toLowerCase();
+    if (correosPropios().some(c => rem.includes(c))) { res.json({ ok: true, resultado: "propio" }); return; }
 
     const marca = db.doc(`CorreosProcesados/${hashId(body.mensaje_id || `${body.ticket}|${body.remitente}|${body.mensaje || body.html}`)}`);
     try { await marca.create({ ticket, procesado: FieldValue.serverTimestamp() }); }
@@ -884,6 +905,23 @@ exports.probarResumenDiario = onCall(async (request) => {
   const r = armarResumen(await leerCobros(), catSnap.data() || {}, cfg, new Date());
   await entregarResumen({ ...r, titulo: `Prueba · ${r.titulo}` }, { ...cfg, canal: "APP" }, [t.nombre]);
   return { ok: true };
+});
+
+// Prueba de un buzón desde Ajustes: un correo corto a la dirección que indique el administrador (≈2 créditos de Make).
+// Sirve para comprobar que Make ya envía desde Call Center ST antes de activarlo para el equipo.
+exports.probarBuzon = onCall({ secrets: [MAKE_WEBHOOK_ENVIO, MAKE_TOKEN] }, async (request) => {
+  const t = requireAuth(request);
+  if (!esAdminRol(t.rol)) throw new HttpsError("permission-denied", "Solo un administrador puede probar los buzones.");
+  const para = String(request.data?.para || "").trim();
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(para)) throw new HttpsError("invalid-argument", "Escribe un correo válido para la prueba.");
+  const clave = request.data?.buzon === "CALLCENTER" ? "CALLCENTER" : "SOPORTE";
+  const buzon = buzonEnvio(clave, { buzon_callcenter_activo: true });
+  const asunto = `Prueba de envío desde ${buzon.nombre} · Cobros ST`;
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif; font-size:14px; color:#1e293b;"><p>Este es un correo de prueba de la app Cobros ST.</p><p>Si lo recibes y el remitente es <b>${esc(buzon.nombre)} &lt;${esc(buzon.correo)}&gt;</b>, Make ya envía bien desde este buzón.</p><p style="color:#64748b; font-size:12px;">Lo pidió ${esc(t.nombre || t.loginId)}.</p></div>`;
+  const mime = await armarMime({ para, asunto, html, buzon });
+  await llamarMake(MAKE_WEBHOOK_ENVIO, { ticket: "PRUEBA", correo: para, asunto, mime, buzon: buzon.clave }, "prueba de buzón");
+  await contarConsumo("envio");
+  return { ok: true, remitente: buzon.correo };
 });
 
 if (process.env.PRUEBA_RESUMEN) module.exports.__pruebas = { armarResumen, partesGT, minutosDe }; // solo para pruebas locales
