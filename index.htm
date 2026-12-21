@@ -833,6 +833,7 @@
         .btn-primary { background: var(--azul); } .btn-primary:hover:not(:disabled) { background: var(--azul-hover); }
         .card-titulo .paso { background: var(--azul); }
         #sec-2 .cobro-grid > div:first-child > .card:nth-of-type(2) .paso, #sec-2 .card .card-titulo .paso { box-shadow: 0 0 0 4px var(--azul-suave); }
+        #card-cliente.cliente-opcional .req { display: none; }
         #sec-2 .card:has(#cli-contacto) { border-top: 3px solid var(--turquesa); }
         #sec-2 .card:has(#cli-contacto) .paso { background: var(--turquesa); box-shadow: 0 0 0 4px var(--turquesa-suave); }
         #sec-2 .card:has(#pago-metodo) { border-top: 3px solid var(--sol); }
@@ -2342,7 +2343,19 @@
             document.getElementById("lbl-falla").innerHTML = (t === "Diagnóstico") ? 'Falla reportada <span class="req">*</span>' : 'Servicio a realizar <span class="req">*</span>';
             const esPresupuesto = (t === "Presupuesto"); const precio = document.getElementById("gc-precio");
             precio.disabled = false; aplicarPrecioConcepto(precio, t);
-            document.querySelectorAll(".campo-cliente").forEach(input => { if (input.id !== "cli-correo") { input.disabled = esPresupuesto; if (esPresupuesto) input.value = ""; } });
+            window.marcarClienteOpcional?.(esPresupuesto);
+        };
+        // Presupuesto: los datos del cliente son opcionales (ya no se bloquean). Solo si todo el cobro es presupuesto.
+        const soloPresupuesto = (tipoActual) => { const tipos = serviciosTemporales.map(s => s.tipo); if (tipoActual) tipos.push(tipoActual); return tipos.length > 0 && tipos.every(t => t === "Presupuesto"); };
+        window.marcarClienteOpcional = (esPresupuestoActual) => {
+            const t = document.getElementById("gc-tipo")?.value;
+            const opcional = window.modoCobro !== "RAPIDO" && soloPresupuesto(serviciosTemporales.length ? undefined : t);
+            document.querySelectorAll(".campo-cliente").forEach(input => { input.disabled = false; });
+            const card = document.getElementById("card-cliente"); if (!card) return;
+            card.classList.toggle("cliente-opcional", opcional);
+            let nota = document.getElementById("nota-presupuesto");
+            if (!nota) { nota = document.createElement("p"); nota.id = "nota-presupuesto"; nota.className = "ayuda"; nota.style.margin = "-4px 0 10px"; nota.innerHTML = '<i class="fas fa-circle-info"></i> Es un presupuesto: los datos del cliente son opcionales. Llena los que tengas.'; card.querySelector(".card-titulo")?.after(nota); }
+            nota.hidden = !opcional;
         };
         window.agregarServicio = () => {
             const serv = { tipo: document.getElementById("gc-tipo").value, detalle: document.getElementById("gc-detalle").value.trim(), precio: parseFloat(document.getElementById("gc-precio").value) || 0, producto: document.getElementById("gc-producto").value.trim(), marca: document.getElementById("gc-marca").value.trim(), modelo: document.getElementById("gc-modelo").value.trim() };
@@ -2437,6 +2450,7 @@
             document.getElementById("resumen-lineas").innerText = n === 0 ? "Sin servicios agregados" : `${n} servicio${n === 1 ? "" : "s"}`;
             const ed = document.getElementById("resumen-editando");
             if (window.currentTicketEditing) { ed.style.display = "block"; document.getElementById("resumen-ticket").innerText = etiquetaPorTicket(window.currentTicketEditing); } else ed.style.display = "none";
+            window.marcarClienteOpcional?.();
         }
         const fmtQ = (v) => (Number(v) || 0).toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         window.limpiarGestorCobro = () => {
@@ -3258,7 +3272,7 @@
             if (esEnvio && !document.getElementById("check-confirmar").checked) return mostrarToast("Debes confirmar los datos.", "warning");
             if (metodo !== "Anular" && serviciosTemporales.length === 0) return mostrarToast("Agrega un servicio.", "warning");
             const correoCliente = document.getElementById("cli-correo").value.trim();
-            const camposClienteBloqueados = document.getElementById("cli-contacto").disabled;
+            const camposClienteBloqueados = !rapido && soloPresupuesto();
             if (esEnvio && !camposClienteBloqueados) {
                 if (!document.getElementById("cli-contacto").value.trim()) return mostrarToast("Ingresa el nombre del cliente.", "warning");
                 if (!document.getElementById("cli-tel").value.trim()) return mostrarToast("Ingresa el teléfono del cliente.", "warning");
