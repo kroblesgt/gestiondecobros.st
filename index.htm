@@ -1077,7 +1077,7 @@
                                 <button class="btn btn-ghost btn-sm" onclick="procesarCobro('Pausa')"><i class="fas fa-pause"></i> Pausar</button>
                                 <button class="btn btn-ghost btn-sm" onclick="limpiarGestorCobro()"><i class="fas fa-eraser"></i> Limpiar</button>
                                 <button class="btn btn-ghost-danger btn-sm" onclick="procesarCobro('Cancelar')" title="El cliente decidió no pagar"><i class="fas fa-user-xmark"></i> Cliente desistió</button>
-                                <button class="btn btn-ghost-danger btn-sm" onclick="procesarCobro('Anular')" title="Error nuestro: duplicada, datos o monto mal"><i class="fas fa-ban"></i> Anular</button>
+                                <button class="btn btn-ghost-danger btn-sm" id="btn-anular-form" style="display:none" onclick="procesarCobro('Anular')" title="Error nuestro: duplicada, datos o monto mal"><i class="fas fa-ban"></i> Anular</button>
                             </div>
                         </div>
                     </aside>
@@ -1967,6 +1967,7 @@
         // "Continuar" para que el navegador no bloquee WhatsApp.
         // ---------------------------------------------------------------
         const AYUDA_ANULAR = "Anular es para errores nuestros: duplicada, monto o datos mal, o se creó otra. No cuenta como venta perdida.";
+        const MOTIVO_DESISTIO = /no (quiere|quiso|desea|acepta|acepto|le interesa|va a|necesita)|desist|ya no|no esta interesad|muy caro|caro|no pagar|no paga|lo (va a )?pensar|cancel|otro (taller|lugar)/;
         const AYUDA_CANCELAR = "Cerrada sin cobro: el cliente decidió no pagar. Cuenta como dinero perdido y se puede retomar si el cliente vuelve.";
         // Pide el motivo de anular o cancelar. Si eligen la otra opción, cambia de ventana. Devuelve { accion: "Anular" | "Cancelar", motivo } o null.
         window.pedirCierreNegativo = async (accion, titulo, extra = "") => {
@@ -1977,7 +1978,17 @@
                     : { tipo: "cancelacion", titulo: `Cerrar sin cobro (el cliente desistió): ${titulo}`, texto: AYUDA_CANCELAR + extra, boton: "Cerrar sin cobro", claseBoton: "btn-danger", cerrarTexto: "Volver", alterno: { ayuda: "¿Fue un error nuestro (duplicada, datos mal)?", texto: "Anular en su lugar" } });
                 if (!r) return null;
                 if (r.alterno) { accion = anular ? "Cancelar" : "Anular"; continue; }
-                return { accion, motivo: r.motivo.trim() };
+                const motivo = r.motivo.trim();
+                const deLista = (window.configCatalogos?.motivos?.[anular ? "anulacion" : "cancelacion"] || []).includes(motivo);
+                // Motivos escritos a mano: que se entiendan (evita "bn", "x", "ok").
+                if (!deLista && motivo.replace(/[^\p{L}\p{N}]/gu, "").length < 8) { mostrarToast("Escribe un motivo más claro (al menos 8 letras) o elige uno de la lista.", "warning"); continue; }
+                // Anular es solo para errores nuestros. Si el motivo dice que el cliente no quiso, se ofrece cerrarla sin cobro.
+                if (anular && !deLista && MOTIVO_DESISTIO.test(motivo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase())) {
+                    const cambiar = await window.confirmar({ titulo: "¿El cliente desistió?", texto: `El motivo "${motivo}" indica que el cliente no quiso continuar. Eso no es un error nuestro: se registra como "Cerrada sin cobro (el cliente desistió)" para que cuente en los reportes.`, boton: "Cerrar sin cobro", claseBoton: "btn-danger" });
+                    if (cambiar) return { accion: "Cancelar", motivo };
+                    if (!(await window.confirmar({ titulo: "Anular de todos modos", texto: "Solo anula si fue un error nuestro (duplicada, datos o monto mal, enviada por error).", boton: "Sí, fue un error nuestro" }))) continue;
+                }
+                return { accion, motivo };
             }
             return null;
         };
@@ -2450,6 +2461,7 @@
             document.getElementById("resumen-lineas").innerText = n === 0 ? "Sin servicios agregados" : `${n} servicio${n === 1 ? "" : "s"}`;
             const ed = document.getElementById("resumen-editando");
             if (window.currentTicketEditing) { ed.style.display = "block"; document.getElementById("resumen-ticket").innerText = etiquetaPorTicket(window.currentTicketEditing); } else ed.style.display = "none";
+            { const bA = document.getElementById("btn-anular-form"); if (bA) bA.style.display = window.currentTicketEditing ? "" : "none"; }
             window.marcarClienteOpcional?.();
         }
         const fmtQ = (v) => (Number(v) || 0).toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
