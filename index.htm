@@ -1891,6 +1891,8 @@
         const turnoTomadoHoy = () => window.turnoHoy?.fecha === hoyISO() ? (window.turnoHoy.revisores || []).map(r => r.nombre).filter(Boolean) : [];
         const revisoresHoy = () => { const l = (window.configSistema?.revision_turnos || {})[String(new Date().getDay())]; return [...new Set([...(Array.isArray(l) ? l.filter(Boolean) : []), ...turnoTomadoHoy()])]; };
         const enTurnoHoy = () => revisoresHoy().includes(window.userName);
+        // Anular (error del sistema o nuestro) lo hace solo el monitor (quien tiene Revisión de correo), líderes y administradores.
+        const puedeAnular = () => esLiderOAdmin() || tieneBandeja();
         const tieneBandeja = () => esAdmin() || window.permisosUsuario === "ALL" || String(window.permisosUsuario || "").split(",").includes("8");
         const camposObligatorios = () => ({ ...CONFIG_DEFECTO.campos_obligatorios, ...(window.configSistema?.campos_obligatorios || {}) });
         // Asunto del correo de cobro (editable). Debe coincidir con ASUNTO_DEFECTO de functions/index.js.
@@ -1972,10 +1974,11 @@
         // Pide el motivo de anular o cancelar. Si eligen la otra opción, cambia de ventana. Devuelve { accion: "Anular" | "Cancelar", motivo } o null.
         window.pedirCierreNegativo = async (accion, titulo, extra = "") => {
             while (accion) {
+                if (accion === "Anular" && !puedeAnular()) { mostrarToast("Solo el monitor puede anular. Si el cliente no quiso seguir, ciérrala sin cobro; si fue un error, avísale al monitor.", "info"); accion = "Cancelar"; }
                 const anular = accion === "Anular";
                 const r = await window.pedirMotivo(anular
                     ? { tipo: "anulacion", titulo: `Anular ${titulo}`, texto: AYUDA_ANULAR + extra, boton: "Anular", claseBoton: "btn-danger", cerrarTexto: "Volver", alterno: { ayuda: "¿El cliente decidió no pagar?", texto: "Cerrar sin cobro" } }
-                    : { tipo: "cancelacion", titulo: `Cerrar sin cobro (el cliente desistió): ${titulo}`, texto: AYUDA_CANCELAR + extra, boton: "Cerrar sin cobro", claseBoton: "btn-danger", cerrarTexto: "Volver", alterno: { ayuda: "¿Fue un error nuestro (duplicada, datos mal)?", texto: "Anular en su lugar" } });
+                    : { tipo: "cancelacion", titulo: `Cerrar sin cobro (el cliente desistió): ${titulo}`, texto: AYUDA_CANCELAR + extra, boton: "Cerrar sin cobro", claseBoton: "btn-danger", cerrarTexto: "Volver", alterno: puedeAnular() ? { ayuda: "¿Fue un error nuestro (duplicada, datos mal)?", texto: "Anular en su lugar" } : null });
                 if (!r) return null;
                 if (r.alterno) { accion = anular ? "Cancelar" : "Anular"; continue; }
                 const motivo = r.motivo.trim();
@@ -2461,7 +2464,7 @@
             document.getElementById("resumen-lineas").innerText = n === 0 ? "Sin servicios agregados" : `${n} servicio${n === 1 ? "" : "s"}`;
             const ed = document.getElementById("resumen-editando");
             if (window.currentTicketEditing) { ed.style.display = "block"; document.getElementById("resumen-ticket").innerText = etiquetaPorTicket(window.currentTicketEditing); } else ed.style.display = "none";
-            { const bA = document.getElementById("btn-anular-form"); if (bA) bA.style.display = window.currentTicketEditing ? "" : "none"; }
+            { const bA = document.getElementById("btn-anular-form"); if (bA) bA.style.display = window.currentTicketEditing && puedeAnular() ? "" : "none"; }
             window.marcarClienteOpcional?.();
         }
         const fmtQ = (v) => (Number(v) || 0).toLocaleString("es-GT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -3510,7 +3513,7 @@
             const iconoMotor = { EXITO: "✅", ESPERA: "⏳", ERROR: "🚨", CERRADO: "☑️", INACTIVO: "⏸️" };
             const pistaEstatus = (e) => e === "CANCELADO" ? " — cerrado sin cobro" : e === "ANULADO" ? " — error interno" : motorDe(e) === "CERRADO" ? " — completado, no suma Q" : "";
             const iconoEstatus = (e) => e === "CANCELADO" ? "✖️" : e === "ANULADO" ? "🚫" : (iconoMotor[motorDe(e)] || "");
-            let opcionesEstatus = catalogo.map(e => `<option value="${esc(e)}" ${d.estatus === e ? "selected" : ""}>${iconoEstatus(e)} ${esc(e)}${pistaEstatus(e)}</option>`).join("");
+            let opcionesEstatus = catalogo.filter(e => e !== "ANULADO" || puedeAnular() || d.estatus === "ANULADO").map(e => `<option value="${esc(e)}" ${d.estatus === e ? "selected" : ""}>${iconoEstatus(e)} ${esc(e)}${pistaEstatus(e)}</option>`).join("");
             if (!catalogo.includes(d.estatus)) opcionesEstatus += `<option value="${esc(d.estatus)}" selected>${esc(d.estatus)} (ya no existe)</option>`;
             const asignacion = modoRev
                 ? `<div class="asignacion"><div class="input-group"><label for="v-nuevo-estatus">Estatus</label><select id="v-nuevo-estatus">${opcionesEstatus}</select></div><div class="input-group"><label>La tiene</label><b>${esc(d.agente || "Sin asignar")}</b><small class="muted ingreso">Envió: ${esc(creadorDe(d))}</small></div><button class="btn btn-primary" onclick="guardarEstatus(${js(id)})"><i class="fas fa-check"></i> Cambiar estatus</button></div>`
